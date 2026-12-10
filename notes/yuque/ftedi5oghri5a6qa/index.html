@@ -1,0 +1,11 @@
+---
+layout: page
+comments: false
+share: false
+title: "Macro-o1:Towards Open Reasoning Models for Open-Ended Solutions"
+permalink: /notes/yuque/ftedi5oghri5a6qa/
+---
+
+<p><a href="/notes/yuque/">← 语雀笔记目录</a></p>
+<p><small>原笔记日期：2024-12-09</small></p>
+<div><div><p id="uc3ab33bf"><a href="https://arxiv.org/pdf/2411.14405"><span>https://arxiv.org/pdf/2411.14405</span></a></p><p id="u34661abb"><span>通过以下的数据构成，基于Qwen2-7b训练Macro-COT</span></p><p id="ucf873d77"><span> Marco-o1 CoT Dataset  是通过mcts来进行生成，用于帮助解决复杂的推理路径问题</span></p><p id="u5eca40bd"><span> Marco Instruction Dataset  指令遵循的数据集，用于帮助模型保持在不同任务上的指令遵循能力</span></p><p id="u69e49112"><img id="ufc0ac23a" src="/assets/yuque/b5f16070a6c33a39202a163f.png" loading="lazy" alt="原笔记插图"></p><p id="ub732cd4c"><span>在Macro-COT的基础上执行MCTS</span></p><p id="u15f471c8"><img id="u3851ebb4" src="/assets/yuque/7fa0154fb0b55779a884e4f3.png" loading="lazy" alt="原笔记插图"></p><p id="ud3aa3658"><span>reward设计：</span></p><p id="ue6635038"><span>采用ORM（output reward model），设计的公式如下：</span></p><p id="u0161e32d"><img id="ucedf8b0a" src="/assets/yuque/97b54c03dc723ed81d9be3d3.png" loading="lazy" alt="原笔记插图"></p><p id="ud13c3ca5"><span>其中p是log prob。5是超参数，可以设置，表示挑选预测阶段top 5 概率的token。整体reward的计算是平均值</span></p><p id="ubab9fa5a"><img id="uf7abefc5" src="/assets/yuque/cbc30daf639e93f6838a8749.png" loading="lazy" alt="原笔记插图"></p><p id="udddca2f3"><span>两种action（mcts的节点）的设计方式：</span></p><p id="u23ba6f21"><span> Step as Action  ：推理的每一步作为一个action节点</span></p><p id="u4c43affd"><span> Mini-step as Action  ：每x个token作为一个节点，例如论文中用了64和32两种尺度的token数量</span></p><p id="uc9b083a9"><span>实验结果：</span></p><p id="u2d3779dd"><img id="udff54b6a" src="/assets/yuque/a537eb5ac0c6bcef87cb1198.png" loading="lazy" alt="原笔记插图"></p></div></div>

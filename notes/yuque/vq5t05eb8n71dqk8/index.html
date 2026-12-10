@@ -1,0 +1,544 @@
+---
+layout: page
+comments: false
+share: false
+title: "LangChain"
+permalink: /notes/yuque/vq5t05eb8n71dqk8/
+---
+
+<p><a href="/notes/yuque/">← 语雀笔记目录</a></p>
+<p><small>原笔记日期：2024-11-11</small></p>
+<div><div><p id="u047af8a7"><img width="1192" id="u87a88271" src="/assets/yuque/8eb141631c1565c6688caf7d.webp" loading="lazy" alt="原笔记插图"></p><p id="u21e4a3c1"><span>Model I/O</span></p><img id="uvrfC" src="/assets/yuque/a1ed68ff1d2ba63612bbcd2a.jpg" loading="lazy" alt="原笔记插图"><p id="u5af6c50d"><strong><span>从API到Agent：万字长文洞悉LangChain工程化设计</span></strong></p><p id="u0e59f818"><a href="https://zhuanlan.zhihu.com/p/687159246"><span>https://zhuanlan.zhihu.com/p/687159246</span></a></p><p id="u98ef8094"><span></span></p><h1 id="2f4aa30a"><strong><span>LangChain: 大语言模型的新篇章</span></strong></h1><p id="u8707375f"><a href="https://news.qq.com/rain/a/20240912A01AVJ00"><span>https://news.qq.com/rain/a/20240912A01AVJ00</span></a></p><p id="u2a74f6f5"><span></span></p><h1 id="5aef80ef"><strong><span>LangChain技术分享</span></strong></h1><h1 id="4ever-bi-1"><span>前言</span></h1><p id="u0fe85716"><span>随着LLM和生成式AI等AI技术大爆发，内外&amp;小蜜技术团队组内组织了很多场AI相关的技术分享会，看着大家一个个精彩的AI技术分享，我也萌发了学习一个AI领域热门技术的想法，刚开始我从多个AI技术主题里选题时有点纠结于选哪一个，直到看到团队内AI工程组分享的《AI主题分享-内外小蜜AI链路》时，我对其中提到的LangChain技术还一脸懵，后来查了一下LangChain介绍后，我就确定了这就是我想学的AI技术之一，所以就有了这篇LangChain学习笔记。</span></p><h1 id="4ever-bi-7"><span>一、LangChain是什么？</span></h1><table id="GXsDQ"><tbody><tr><td width="250"><p id="uec1235d8"><span>LangChain的定义</span></p></td><td width="250"><p id="ue3dc2bdb"><span>LangChain是一个开源的用于构建AI应用的工程框架。</span></p><p id="u039c724e"><span>它不是一个算法模型或者产品应用，而是一个经过一系列精心设计且具有很多开箱即用功能的基于大型语言模型（LLM）构建应用的AI框架。</span></p></td><td width="250"><p id="ude57e396"><span>它赋予LLM两大核心能力：</span></p><p id="u36f30ed6"><span>●</span></p><p id="ua5837e80"><span>数据感知，将语言模型与其他数据源相连接。支持大模型和搜索引擎，本地数据源，企业数据源等连接。</span></p><p id="ude463680"><span>●</span></p><p id="u1c8dc3ff"><span>代理能力，允许语言模型与其环境互动。</span><span>支持大模型与个人/企业具体的场景进行交互或者融合，比如可以是客服聊天机器人，也可以是专门做文档摘要，也可以做代码理解与生成，当然还可以与个人/企业的API进行连接。</span></p></td></tr><tr><td width="250"><p id="ufbb07e4f"><span>LangChain的定位</span></p></td><td width="250"><p id="u2d3ae4b5"><span>LLMs应用程序开发框架</span></p></td><td width="250"><p id="u2ddbd7a9"><span>LangChain</span><span>主要通过提供一套工具、组件和接口，来简化创建由大型语言模</span></p></td></tr><tr><td width="250"><p id="ud697b3e3"><span>LangChain的核心思想</span></p></td><td width="250"><p id="u09c4b314"><span>它的核心思想是可以将不同的组件“链接”起来，创建更高级的LLMs应用</span></p></td><td width="250"><p id="u32788b90"><span>LangChain 可以轻松管理与LLM的交互，将多个组件进行封装和链接，简化 LLMs 应用的开发难度，方便开发者快速地开发复杂的 LLMs 应用。</span></p></td></tr><tr><td width="250"><p id="ua0e5f918"><span>LangChain的优势</span></p></td><td width="250"><p id="ufdaa7ce7"><span>●</span></p><p id="ud2adf4d3"><span>在AIGC的Framework/API层面提供丰富的组件、主流大模型的集成，上层应用的开发者能够基于这个框架快速且灵活地开发出适合自己业务场景的应用</span></p><p id="uea8ef283"><span>●</span></p><p id="u5ad0139f"><span>提供20多种的语料库加载插件，包括word、pdf、html、json、url，同时也可以通过搜索引擎api、外部其他的api等进行检索，客户可以轻松建立自己的私有语料库</span></p><p id="u62b52789"><span>●</span></p><p id="u00e5cdc2"><span>提供灵活的流程编排工具，可以按照客户的需求开发出复杂的2B的AIGC应用, 这些是现有chatGPT API的api以及ChatGPT plugin现在无法做到的</span></p></td><td width="250"><p id="u4acf73a8"><span>●</span></p><p id="u75131433"><span>它非常模块化，还通过 Chain、Agent、Memory 对 LLM 的抽象帮助开发者提高了构建较复杂逻辑应用的效率；而且每个模块有很好的可组合性，有点像“为 LLM 提供了本 SOP”，能实现 LLM 与其他工具的组合、Chain 与 Chain 的嵌套等逻辑；</span></p><p id="udb568d27"><span>●</span></p><p id="u49f7a3f2"><span>它一站式集成了所有工具，从各种非结构化数据的预处理、不同的 LLM、中间的向量和图数据库和最后的模型部署，贡献者都帮 LangChain 跟各种工具完成了迅速、全面的集成。</span></p></td></tr><tr><td width="250"><p id="u5291dad3"><span></span></p></td><td width="250"><p id="u75e8c12a"><span></span></p></td><td width="250"><p id="u295f72e7"><span></span></p></td></tr><tr><td width="250"><p id="uf96fe671"><span></span></p></td><td width="250"><p id="uaeaa11c5"><span></span></p></td><td width="250"><p id="uc86bd564"><span></span></p></td></tr></tbody></table><h1 id="4ever-bi-430"><span>三、LangChain是怎么设计的？</span></h1><h2 id="OFDCn"><span>1、LangChain整体工作原理</span></h2><p id="u6ee884a3"><img width="721" id="u8e46a27a" src="/assets/yuque/ab387c3a9541476dd4c4cd8f.png" loading="lazy" alt="原笔记插图"></p><h2 id="4ever-bi-443"><span>2、LangChain整体架构</span></h2><p id="uece0d884"><span><br></span><img width="989" id="ua828796a" src="/assets/yuque/dd86a63b4bb98bf85435e906.png" loading="lazy" alt="原笔记插图"></p><h2 id="4ever-bi-456"><span>3、LangChain的关键组件</span></h2><p id="u16bbda89"><span>LangChain提供了一系列的工具帮助我们更好的使用大语言模型(LLM)，主要有6大关键组件。</span></p><p id="ua1a60862"><img width="700" id="ub1292121" src="/assets/yuque/9057b84985a68c250828c869.png" loading="lazy" alt="原笔记插图"></p><h3 id="4ever-bi-479"><span>（1）Models</span></h3><p id="u734281c0"><span>LangChain的一个核心价值就是它提供了标准的模型接口，这个设计让我们可以自由的切换不同的模型，当前主要有三种类型的模型：LLM（大语言模型）、Emeddings（文本嵌入模型）、Chat Model（聊天模型）</span><strong><span>。</span></strong></p><p id="ua423377b"><span>Embedding：指将数据（比如文本、图像、音频等）映射到一个低维向量空间中的过程。这个映射过程可以在模型训练中进行学习，也可以使用已经训练好的预训练模型进行提取。Embedding 的目的是将高维数据转换为低维向量表示，使得数据能够更好地被机器学习模型利用。</span><img width="981" id="u8713265b" src="/assets/yuque/d4ad2f08fa14b7c1f20b58c9.png" loading="lazy" alt="原笔记插图"></p><h3 id="4ever-bi-498"><span>（2）Prompts</span></h3><p id="ueb9001b1"><span>用户的提问在很多情况下并不能让LLM的输出符合我们的预期，尤其是在特定场景或领域下，因此需要提前构造提示语模板，用于构建模型的输入，引导LLM输出预期的结果。提示词是我们与模型交互的方式，或者是模型的输入，通过提示词优化可以让模型返回我们期望的内容，比如让模型按照一定的格式返回数据给我们。</span></p><p id="udebf0f3c"><img width="961" id="u449a60f6" src="/assets/yuque/fcbb013d1571a98da9e5320a.png" loading="lazy" alt="原笔记插图"></p><h3 id="4ever-bi-514"><span>（3）Indexs</span></h3><h4 id="4ever-bi-517"><span>Indexs的定义</span></h4><p id="u4c7c06cd"><span>Indexs(索引)在langchain中是具有挑战性的一个部分，正常的文本文档无法直接与语言模型进行交互，需要我们做一下转换。在langchain中，转换的功能就是由Indexes这个模块实现的。Indexs的目的是将文档作为输入投喂给模型，从而实现私有化知识库对模型的输入，用作检索器检索匹配度最高的数据，例如在向量库中匹配相似度最高的向量。</span></p><h4 id="4ever-bi-523"><span>Indexs的关键组件</span></h4><p id="u548f85b0"><span>索引主要是包含文档结构化的相关组件，包括4部分，见下面表格：</span></p><table id="rRnca"><tbody><tr><td width="303"><p id="ucae8afa1"><strong><span>组件名称</span></strong></p></td><td width="472"><p id="ub1044b54"><strong><span>组件描述</span></strong></p></td></tr><tr><td width="303"><p id="u7a2e6328"><span>Document Loaders（文件加载）</span></p></td><td width="472"><p id="u15f1ed16"><span>从不同的数据源加载文档，当使用loader加载器读取到数据源后，数据源需要转换成 Document 对象后，后续才能进行使用。</span></p></td></tr><tr><td width="303"><p id="ud86804a9"><span>Text Splitters（文本分割器）</span></p></td><td width="472"><p id="u3f711f14"><span>文本分割就是对文本进行切分，将文本划分为称为文本块的较小部分。</span></p></td></tr><tr><td width="303"><p id="u9a7695d8"><span>VectorStores（向量存储）</span></p></td><td width="472"><p id="u6215104b"><span>把文档存储为向量结构, 因为数据相关性搜索其实是向量运算。</span></p></td></tr><tr><td width="303"><p id="u09cbbe38"><span>Retrievers（检索器）</span></p></td><td width="472"><p id="u2bd29474"><span>用于检索文档的数据。</span></p></td></tr></tbody></table><h4 id="4ever-bi-591"><span>Indexs的流程</span></h4><p id="ua5ac55d9"><span>Langchain索引流程如下：</span><img width="949" id="u18e3337f" src="/assets/yuque/0df8f7df62bcbe66c222350f.png" loading="lazy" alt="原笔记插图"></p><h4 id="4ever-bi-604"><span>Indexs核心-Text Splitters</span></h4><p id="u2382ba56"><span>Text Splitters（文本分割器）的作用是对文本进行切分，即将文本划分为称为文本块的较小部分。</span></p><p id="u64453fb7"><span>为什么需要分割文本？因为我们每次不管是把文本当作 prompt 发给 openai api ，还是使用 openai api embedding功能都是有字符限制的。</span></p><p id="u6ca68174"><span>一个token通常对应大约4个字符，而1个汉字大致是2~2.5个token，ChatGPT-3.5的输入限制是4096个token，大约相当于3072个英文单词，而GPT-4最大token数为32768个，大约相当于24576个单词，文本长度被扩大了八倍。每个LLM都有长度限制，一旦对话的长度超过了这个限制，模型就会生成不连贯且无意义的内容。</span></p><p id="u8d728d55"><span>一般而言文本都是复杂的，如果文本分割按照字符长度这种最简单的方式进行分割，会带来很多问题。</span></p><p id="uaf99c135"><span>例如，如果文本是一段代码，一个函数被分割到两段之后就成了没有意义的字符。因此，我们通常会对不同类型的文本做不同的分割处理。</span></p><p id="ue7644a65"><span>langchain中有很多文本分割方案，具体的文本拆分方法见text splitter的源代码：</span><a href="https://github.com/hwchase17/langchain/blob/master/langchain/text_splitter.py"><span>https://github.com/hwchase17/langchain/blob/master/langchain/text_splitter.py</span></a><span id="u7e05decd"></span><span><br></span></p><table id="x5Kge"><tbody><tr><td width="250"><p id="udb288f4f"><strong><span>文本分割器</span></strong></p></td><td width="533"><p id="u9205051d"><strong><span>说明</span></strong></p></td></tr><tr><td width="250"><p id="u58be24c3"><span>CharacterTextSplitter</span></p></td><td width="533"><p id="ud8524928"><span>字符文本分割器，默认使用"\n\n"来拆分文本，可自定义分割符</span></p></td></tr><tr><td width="250"><p id="u2108f4fa"><span>TokenTextSplitter</span></p></td><td width="533"><p id="u054b75bd"><span>根据OpenAi的Token来进行分割</span></p></td></tr><tr><td width="250"><p id="u90793b79"><span>RecursiveCharacterTextSplitter</span></p></td><td width="533"><p id="u1609925c"><span>递归文本分割器，通用文本推荐的分割器，尽可能保持所有段落，然后是句子、单词。</span></p></td></tr><tr><td width="250"><p id="u0a1845e3"><span>NLTKTextSplitter</span></p></td><td width="533"><p id="u4e7b0516"><span>使用NLTK的分割器，NLTK内置了切分函数。</span></p><p id="u4575fdaa"><a href="https://github.com/nltk/nltk"><span>NLTK</span></a><span>，全称Natural Language Toolkit，自然语言处理工具包，是NLP研究领域常用的一个Python库。</span></p></td></tr><tr><td width="250"><p id="u23a4ccd3"><span>SpacyTextSplitter</span></p></td><td width="533"><p id="u43b4fe1a"><span>使用Spacy的分割器，spacy有内置的分割器模块。和NLTK类似，也是自然语言的分割处理。</span></p></td></tr><tr><td width="250"><p id="u57742090"><span>MarkdownTextSplitter</span></p></td><td width="533"><p id="uee190af3"><span>沿着Markdown的标题、代码块或水平规则来分割文本，根据markdown规则定义了一级、二级项目的切分规则。</span></p></td></tr><tr><td width="250"><p id="uabb47f44"><span>LatexTextSplitter</span></p></td><td width="533"><p id="u87a8025d"><span>沿着Latex标题、标题、枚举等分割文本，如下面的分割符涉及的多个符号，如chapter，section，subsection等。</span></p></td></tr><tr><td width="250"><p id="uddb46240"><span>PythonCodeTextSplitter</span></p></td><td width="533"><p id="udad9e55a"><span>沿着Python类和方法的定义分割文本，这个可以针对代码类的文本进行切分，可以得到保留较好的完整性。</span></p></td></tr></tbody></table><h4 id="4ever-bi-749"><span>Indexs的思维导图</span></h4><p id="u9bd0006d"><img width="887" id="ufb82ba75" src="/assets/yuque/2828bffdbc3294244d11f461.png" loading="lazy" alt="原笔记插图"><span><br></span></p><h3 id="4ever-bi-759"><span>4）Memory</span></h3><h4 id="4ever-bi-762"><span>Memory的定义</span></h4><p id="ufcc23244"><span>默认情况下，LLM是无状态的，每个事务都是独立地处理每个传入的查询。而我们在与LLM交互的过程中，希望它能够记录上下文历史状态，使模型根据之前的反馈，进行预测修正，提高回答问题的准确度。尤其是在聊天场景下，历史交互非常重要，根据存储的时间可分为短期存储和长期存储，Memory正是为了做到这一点而存在的。</span><img width="1058" id="ucdc87e73" src="/assets/yuque/e4e0371a298de86e4b9fcf3d.png" loading="lazy" alt="原笔记插图"></p><h4 id="4ever-bi-778"><span>Memory的执行流程</span></h4><p id="udc9f7eac"><span></span><img width="441" id="u6cd6a39e" src="/assets/yuque/32ae2f6bf4237e59f82a4d8f.png" loading="lazy" alt="原笔记插图"></p><p id="u2eb12484"><a href="https://python.langchain.com/docs/modules/memory/adding_memory"><span>How to add Memory to an LLMChain</span></a></p><h4 id="4ever-bi-805"><span>Memory的学习资料</span></h4><p id="u320b8aa2"><span>吴恩达</span><span>Langchain视频教程：</span><a href="https://www.bilibili.com/video/BV1Rz4y1e7wH/?p=3&amp;vd_source=3da983abede3dbad98ed3eb2c70bff87"><span>https://www.bilibili.com/video/BV1Rz4y1e7wH/?p=3&amp;vd_source=3da983abede3dbad98ed3eb2c70bff87</span></a></p><p id="u2b68c510"><img width="625" id="u146a31cc" src="/assets/yuque/a0607f7a28c4bf650c3d4cc4.png" loading="lazy" alt="原笔记插图"></p><h3 id="4ever-bi-825"><span>（5）Chains</span></h3><h4 id="4ever-bi-828"><span>Chains的定义</span></h4><p id="ud0f414d2"><span>Chains是一个比较核心的组件，它是一种将多个组件连接在一起的工具，以实现复杂的任务。我们可以把Chain理解为任务，一个Chain就是一个任务，它也可以像链条一样一个一个的执行多个链。Chains类似于流程的编排，可以包含多个组件（如prompt、LLM、agent等，也可以包含其他chain），每个组件都执行一个特定的任务，并将结果传递给下一个组件。</span></p><h4 id="4ever-bi-834"><span>Chains的分类</span></h4><h5 id="4ever-bi-837"><span>LLMChain</span></h5><p id="u53d3f516"><span>LLMChain是最基本的chain，它是通过用户构建prompt template，将其与用户的输入进行格式统一之后喂给大模型进行返回。</span></p><p id="ue60a1534"><span>LLMChain在langchain中是比较常用的chain, 大部分的agent都是通过LLMChain来与大模型进行交互。</span></p><h5 id="dna0t"><span>Sequential Chains</span></h5><p id="u62816efe"><span>Sequential chain 顺序链按顺序运行一系列链，是另一种类型的chain。</span></p><p id="u2c5fc16a"><span>它可以将多个chain组合在一起，其中一个chain的输出是下一个chain的输入。</span><img width="514" id="ub2188fee" src="/assets/yuque/f61e4810b59cdfc11df388dd.png" loading="lazy" alt="原笔记插图"></p><h5 id="4ever-bi-865"><span>Sequential Chains—SimpleSequentialChain一般序列链</span></h5><p id="ucda4d09a"><span>一般序列链可以将前一个链的输出结果，作为后一个链的输入。</span></p><p id="u28f13565"><span>一般序列链有唯一输入和输出变量。</span></p><p id="u43d34a5d"><img width="514" id="u7b669634" src="/assets/yuque/3cd73e778fbb3213e8c331e5.png" loading="lazy" alt="原笔记插图"></p><h5 id="4ever-bi-884"><span>Sequential Chains—SequentialChain序列链</span></h5><p id="u970c397a"><span>SequentialChain与SimpleSequentialChain的区别在于它可以有多个输入和输出，而SimpleSequentialChain只有一个输入和输出。</span></p><p id="u3ace25a7"><span>序列链中包含多个链，其中一些链的结果可以作为另一个链的输入。</span></p><p id="uf7df4821"><span>序列链可以支持多个输入和输出变量。</span></p><p id="ua56c89fe"><img width="511" id="u2952696e" src="/assets/yuque/aec3ae298909478a138323c1.png" loading="lazy" alt="原笔记插图"></p><h5 id="4ever-bi-906"><span>Router Chain路由链</span></h5><p id="u72ab6240"><span>有一种应用场景我们有时候希望根据信息的内容将其传送到不同的chain，而每个chain的职能是只擅长回答自己所属领域的问题，那么在这种场景下我们就需要一种具有"路由器"功能的chain来将信息传输到不同职能的chain。</span></p><p id="u88f85b69"><span>路由链类似一个判断函数，根据输入值，选择对应的路由（路径）进行后续的链路。</span></p><p id="ub60eafd1"><span>整个路由链一般一个输入，一个输出。</span></p><p id="u360918b6"><img width="975" id="u40c6796f" src="/assets/yuque/1a30e8246eb02344070ee7a2.png" loading="lazy" alt="原笔记插图"></p><h4 id="4ever-bi-928"><span>Chains的学习资料</span></h4><p id="ue6b525f7"><span>吴恩达</span><span>Langchain视频教程：</span><a href="https://www.bilibili.com/video/BV1Rz4y1e7wH?p=4&amp;vd_source=3da983abede3dbad98ed3eb2c70bff87"><span>https://www.bilibili.com/video/BV1Rz4y1e7wH?p=4&amp;vd_source=3da983abede3dbad98ed3eb2c70bff87</span></a></p><h4 id="4ever-bi-938"><span>Chains的思维导图</span></h4><p id="uf6725246"><img width="1227" id="u39ad4bec" src="/assets/yuque/295c57e3011e377b82d34594.png" loading="lazy" alt="原笔记插图"></p><h3 id="4ever-bi-948"><span>（6）Agents</span></h3><h4 id="4ever-bi-951"><span>Agents的定义</span></h4><p id="ud5508de4"><span>Agents是一个智能代理，它负责根据用户输入和应用场景，在一系列可用工具中选择合适的工具进行操作。</span></p><p id="u56ae5718"><span>通俗来说，Agent就是将模型（通常为LLM）进行封装，使得它可以通过用户的输入，理解用户的意图，然后返回一个特定的动作类型和参数。这样根据动作类型和参数可以调用相关的工具来满足用户的需求。</span></p><p id="u232c54ff"><span>Agents可以根据任务的复杂性，采用不同的策略来决定如何执行操作。</span></p><h4 id="fOzbi"><span>Agents的分类</span></h4><p id="uadd3b43a"><span>有两种类型的Agents：</span></p><p id="ufc09c99f"><span>1.</span><strong><span>动作代理（Action Agents）</span></strong><span>：这种代理一次执行一个动作，然后根据结果决定下一步的操作。常见于处理简单的任务。</span></p><p id="u665c91d4"><span>2.</span><strong><span>计划-执行代理（Plan-and-Execute Agents）</span></strong><span>：这种代理首先决定一系列要执行的操作，然后根据上面判断的列表逐个执行这些操作。计划-执行代理的初始规划步骤有助于维持长期目标并保持关注，但它是以更多调用和较高延迟为代价，常见于处理复杂或长期运行的任务。</span></p><p id="ube6fed6a"><span>以上两种代理并非互斥，可以让动作代理负责执行计划-执行代理的计划。</span></p><h4 id="4ever-bi-978"><span>Agents的核心概念</span></h4><p id="u1a60d66d"><span>Agents涉及的核心概念主要是下面4个：</span></p><p id="ucb855402"><span>1.</span><strong><span>Agent（代理）</span></strong><span>：这是应用程序主要逻辑。代理暴露一个接口，接受用户输入和代理已执行的操作列表，并返回AgentAction或AgentFinish。包括LLM Agent、Conversation Agent等。</span></p><p id="ubc7b0462"><span>2.</span><strong><span>Tools（工具）</span></strong><span>：这是代理可以采取的动作，与其他组件交互。比如发起HTTP请求，发邮件，数据库查询，JSON处理，执行命令，调用bash、bing/google search或者是其他的chain或者agent等等。</span></p><p id="uf215358a"><span>3.</span><strong><span>Toolkits（工具包）</span></strong><span>：这些是为特定用例设计的一组工具，包括OpenAPI agent、数据库agent、向量存储agent等，通过这些agent从外部系统查询结果，我们可以把它看做是工具的集合。例如，为了让agent以最佳方式与SQL数据库交互，它可能需要一个执行查询的工具和另一个查看表格的工具。</span></p><p id="u6c70d473"><span>4.</span><strong><span>Agent Executor（代理执行器）</span></strong><span>：Agent可以决定在不同情况，采用具体的LLM、以及搜索引擎、外部或自定义工具。这将Agent与一系列工具包装在一起，它负责迭代运行代理，直到满足停止条件。</span></p><h4 id="4ever-bi-996"><span>Agents的执行流程</span></h4><p id="ub88256a8"><img width="1523" id="u8695ce1d" src="/assets/yuque/02a8c31ffaa87e17d1b4a1e4.png" loading="lazy" alt="原笔记插图"></p><p id="uaa0ede66"><img width="1086" id="uacc0892c" src="/assets/yuque/78eb2e611cc0f7f998dc5aa9.png" loading="lazy" alt="原笔记插图"></p><h4 id="4ever-bi-1016"><span>Agents的思维导图</span></h4><p id="u20d6ea31"><img width="1137" id="u6e6e855d" src="/assets/yuque/ea96c95142f54a67746a2fe6.png" loading="lazy" alt="原笔记插图"></p><h1 id="4ever-bi-1026"><span>四、LangChain实践</span></h1><h2 id="4ever-bi-1029"><span>1、选择的LLM</span></h2><p id="u2b414c78"><span>langchain内部使用的是openai的api，由于openai是公网使用的api，在企业内部使用会存在数据安全泄露问题。</span></p><p id="ua0a05487"><span>为了安全，我们使用ChatGLM-6B作为LLM，它使用了和 ChatGPT 相似的技术，针对中文问答和对话进行了优化。</span></p><p id="u6dd15ce5"><a href="https://github.com/THUDM/ChatGLM-6B"><span>ChatGLM-6B</span></a><span>是一个开源的、支持中英双语的对话语言模型，基于 </span><a href="https://github.com/THUDM/GLM"><span>General Language Model (GLM)</span></a><span>架构，具有 62 亿参数。结合模型量化技术，用户可以在消费级的显卡上进行本地部署（INT4 量化级别下最低只需 6GB 显存）。 </span></p><h2 id="4ever-bi-1049"><span>2、选择的案例</span></h2><p id="ub25cf167"><a href="https://github.com/imClumsyPanda/langchain-ChatGLM"><span>langchain-ChatGLM</span></a><span>是一个利用 </span><a href="https://github.com/hwchase17/langchain"><span>langchain</span></a><span>思想实现的基于本地知识库的问答应用，其目标是建立一套对中文场景与开源模型支持友好、可离线运行的知识库问答解决方案。</span></p><p id="u3ccffb1c"><a href="https://github.com/thomas-yanxin/LangChain-ChatGLM-Webui"><span>LangChain-ChatGLM-Webui</span></a><span>是受langchain-ChatGLM启发, 利用LangChain和ChatGLM-6B系列模型制作的WebUI，提供基于本地知识的大模型应用。目前支持上传 txt、docx、md、pdf等文本格式文件, 提供包括ChatGLM-6B系列、Belle系列等模型文件以及</span><a href="https://huggingface.co/GanymedeNil/text2vec-large-chinese"><span>GanymedeNil/text2vec-large-chinese</span></a><span>、</span><a href="https://huggingface.co/nghuyong/ernie-3.0-base-zh"><span>nghuyong/ernie-3.0-base-zh</span></a><span>、</span><a href="https://huggingface.co/nghuyong/ernie-3.0-nano-zh"><span>nghuyong/ernie-3.0-nano-zh</span></a><span>等Embedding模型。</span></p><p id="uc4566d74"><span>该项目提供基于</span><a href="https://huggingface.co/spaces/thomas-yanxin/LangChain-ChatLLM"><span>HuggingFace社区</span></a><span>、</span><a href="https://modelscope.cn/studios/AI-ModelScope/LangChain-ChatLLM/summary"><span>ModelScope魔搭社区</span></a><span>、</span><a href="https://aistudio.baidu.com/aistudio/projectdetail/6195067"><span>飞桨AIStudio社区</span></a><span>的在线体验。</span></p><p id="ud78143d3"><img width="794" id="u62a0e365" src="/assets/yuque/53f360f8ce9ddf16083f229d.png" loading="lazy" alt="原笔记插图"></p><p id="u7a0b71c1"><a href="https://github.com/chatchat-space/Langchain-Chatchat?tab=readme-ov-file"><span>https://github.com/chatchat-space/Langchain-Chatchat?tab=readme-ov-file</span></a></p><h2 id="4ever-bi-1110"><span>案例部署使用</span></h2><p id="ufd4c5455"><span>找到了一种非常简单快捷的部署方式，在公网的阿里云PAI-DSW申请免费试用 </span><a href="https://free.aliyun.com/?searchKey=pai"><span>https://free.aliyun.com/?searchKey=pai</span></a><span>要注意数据安全问题，因为是公网，后续测试都用外部公开数据。</span></p><p id="u6c0d55eb"><span>具体的部署步骤见文档：</span></p><p id="u6da5909c"><a href="https://help.aliyun.com/document_detail/2412578.html"><span>https://help.aliyun.com/document_detail/2412578.html</span></a></p><h1 id="4ever-bi-1297"><span>参考文献</span></h1><h2 id="4ever-bi-1300"><span>参考GitHub</span></h2><p id="u63da729c"><a href="https://github.com/kyrolabs/awesome-langchain"><span>awesome-langchain</span></a><span>包含了各种和langchain相关的工具。</span></p><p id="u2981e5c2"><a href="https://github.com/thomas-yanxin/LangChain-ChatGLM-Webui"><span>https://github.com/thomas-yanxin/LangChain-ChatGLM-Webui</span></a></p><p id="u9f8d4c90"><a href="https://github.com/imClumsyPanda/langchain-ChatGLM"><span>https://github.com/imClumsyPanda/langchain-ChatGLM</span></a></p><h2 id="4ever-bi-1324"><span>参考文档</span></h2><p id="u737c80c4"><span>LangChain 中文入门教程 </span><a href="https://liaokong.gitbook.io/llm-kai-fa-jiao-cheng/#ji-chu-gong-neng"><span>https://liaokong.gitbook.io/llm-kai-fa-jiao-cheng/#ji-chu-gong-neng</span></a></p><p id="ub3e7bac1"><span>此处为语雀内容卡片，点击链接查看：</span><span><span>[内部链接已移除]</span></span></p><p id="ucaaed1a1"><span>此处为语雀内容卡片，点击链接查看：</span><span><span>[内部链接已移除]</span></span></p><p id="ua3bb85f6"><span>此处为语雀内容卡片，点击链接查看：</span><span><span>[内部链接已移除]</span></span></p><p id="u0395ae85"><span>此处为语雀内容卡片，点击链接查看：</span><span><span>[内部链接已移除]</span></span></p><p id="u6253dfe9"><a href="https://blog.streamlit.io/langchain-tutorial-1-build-an-llm-powered-app-in-18-lines-of-code/"><span>https://blog.streamlit.io/langchain-tutorial-1-build-an-llm-powered-app-in-18-lines-of-code/</span></a></p><p id="ud8954872"><a href="https://mp.weixin.qq.com/s/rOWfCQuUPohatMF_dU2nIA"><span>https://mp.weixin.qq.com/s/rOWfCQuUPohatMF_dU2nIA</span></a></p><p id="u97b8cbbc"><span>AIGC工程系列-LLM编程框架LangChain初探 </span><span><span>[内部链接已移除]</span></span></p><p id="u4f3f0a29"><span>分分钟试用文档问答机器人：Langchain+ChatGLM+ PAI-DSW </span><span><span>[内部链接已移除]</span></span></p><p id="u707b822f"><span></span></p><p id="u7a886a74"><span></span></p><p id="u9d06486f"><span></span></p><p id="u6c0c5473"><span></span></p><p id="uef22c661"><span></span></p><p id="u5f163b94"><span></span></p><p id="ub326a405"><span></span></p><p id="uff60903e"><span></span></p><p id="u2cbb0cfa"><span></span></p><p id="ub2411587"><span></span></p><p id="ud62a7919"><span></span></p><p id="ub9077ab0"><span></span></p><p id="u6927e0b9"><span></span></p><p id="u6f3f2ce8"><span></span></p><p id="u0294400a"><span></span></p><p id="u4ee9d83c"><span>langchain调研</span></p><h2 id="LbAVn"><span>一、为什么会出现LangChain</span></h2><ul><li id="u2fad339f"><span></span><strong><span>LLM预训练模型没有连接实时数据源：</span></strong><span>需要用户自己引入实时数据源，否则LLM的知识体系会过期</span></li><li id="ua8e0be24"><span></span><strong><span>LLM没有结合具体场景做理解和生成</span></strong><span>：</span><span>比如chatgpt并不能回答阿里巴巴给员工商业医疗保险的报销政策，也不能回答饿了么面临的“我胃口不好应该吃什么”这类问题。需要用户自己引入与个人/企业场景关联的数据源</span></li><li id="ue3b5fc0f"><span></span><strong><span>LLM的token限制导致复杂问题无法被直接解决：</span></strong><span>token长度受限导致很多文本类场景无法处理，比如用户提供了一个10页的论文，期望chatgpt给出摘要，或者期望围绕这篇论文展开问答，chatgpt无法直接为用户完成这个任务，在更多的长文本领域则更加无法直接胜任。</span></li><li id="ub34cbbea"><strong><span>LLM大模型种类繁多、百花齐放：</span></strong><span>用户的同一个问题，希望在多种不同大模型之间进行测试并选择</span></li></ul><h2 id="A89Zo"><span>二、LangChain定位</span></h2><p id="u651090bf"><strong><span>为了解决上述问题，LangChain诞生了，它是一种LLMs开发框架，支持用户基于LLM快速构建应用程序，LangChain的框架设计遵循了以下两个重要的原则（官方说明）</span></strong></p><ul><li id="ufc4fed7b"><strong><span>数据感知：</span></strong><span>连接各种数据源，支持大模型与实时搜索引擎、个人/企业数据源进行连接</span></li><li id="u72886b7b"><strong><span>环境交互：</span></strong><span>支持大模型与个人/企业具体的场景进行交互或者融合，比如可以是客服聊天机器人，也可以是专门做文档摘要，也可以做代码理解与生成，当然还可以与个人/企业的API进行连接</span></li></ul><p id="u341653ca"><strong><span>总结：</span></strong><span>LangChain是一个面向开发者的LLM开发框架（它不并是端到端的产品或者解决方案），它的核心能力体现在两个方面</span></p><ul><li id="ud9856705"><strong><span>有应用解决能力：提供了一些内置的能力解决chatgpt无法直接解决的复杂问题：</span></strong><span>比如大模型的调用、上下文记忆、文档索引、接口回调等等（也就是Chain强调的数据感知和环境交互能力）</span></li><li id="u19a8362c"><strong><span>可扩展的开源框架设计，提高了开发效率、降低了开发门槛</span></strong><span>：每个层次的每种组建能力都被抽象成一种“Chain组件”，支持开发者通过“Chain”来连接各种组件，快速构建LLM应用程序</span></li></ul><table id="nK8f8"><tbody><tr><td width="130" rowspan="4"><p id="u7cb63939"><strong><span>LangChain分析</span></strong></p></td><td width="178"><p id="ua1820ea9"><span>定位</span></p></td><td width="448"><p id="u8ae45fd5"><span>LLMs应用程序开发框架</span></p></td></tr><tr><td width="178"><p id="ue7e7b90c"><span>用户群体</span></p></td><td width="448"><p id="u9514fc55"><span>开发者</span></p></td></tr><tr><td width="178"><p id="ud0129b14"><span>价值</span></p></td><td width="448"><ul><li id="ufacef632"><strong><span>示范</span></strong><span>：为LLM如何融入到个人/企业具体场景，提供了一定的先验经验</span></li><li id="u87c85ee1"><strong><span>效率：</span></strong><span>内置很多基础能力，降低了LLM应用程序开发的门槛，极大的提高LLM应用程序开发效率</span></li><li id="uafecaacb"><strong><span>可扩展</span></strong><span>：支持开发者解决更复杂问题</span></li></ul></td></tr><tr><td width="178"><p id="ucfbdbf64"><span>框架开发语言与生态</span></p></td><td width="448"><p id="u5e3aee7f"><span>开发语言使用python，依赖python技术生态</span></p></td></tr></tbody></table><h2 id="P46FX"><span>三、LangChain现状</span></h2><h5 id="scVwn"><span>1. LangChain发展趋势</span></h5><p id="uf65add29"><strong><span>1) 基本信息</span></strong></p><ul><ul><li id="u62b5c666"><span>star: 27.1k (2022.10发布第一个版本)</span></li><li id="ua52bdd50"><span>更新频率: 每天发布一个版本</span></li><li id="u1f5efbe0"><span>活跃程度: 近两个月每天20~30次的commits</span></li><li id="u7ee88e57"><span>开源协议: MIT</span></li></ul></ul><p id="u10f9671c"><strong><span>2) 应用场景</span></strong></p><ul><ul><li id="u4ae8f66b"><span>基于文档的问答、聊天</span></li><li id="u84518cdd"><span>基于私域GPT的问答、聊天</span></li><li id="u5e5f2f96"><span>文档摘要生成和总结</span></li><li id="ua15dfc2c"><span>个人助理</span></li></ul></ul><p id="ue4732d8e"><strong><span>3) 优势</span></strong></p><ul><ul><li id="u685420a6"><span>在AIGC的Framework/API层面提供丰富的组件、主流大模型的集成，上层应用的开发者能够基于这个框架快速且灵活地开发出适合自己业务场景的应用</span></li><li id="ub99852e6"><span>提供20多种的语料库加载插件，包括word、pdf、html、json、url，同时也可以通过搜索引擎api、外部其他的api等进行检索，客户可以轻松建立自己的私有语料库</span></li><li id="u39ebdfff"><span>提供灵活的流程编排工具，可以按照客户的需求开发出复杂的2B的AIGC应用, 这些是现有chatGPT API的api以及ChatGPT plugin现在无法做到的</span></li></ul></ul><p id="u9229a0eb"><strong><span>4) 不足</span></strong></p><ul><ul><li id="u5f470b76"><span>chatGPT plugin的推出，在一些简单的场景下，可以取代langchain部分功能。</span></li><li id="u8387dcff"><span>微软推出了基于Azure的</span><span>Semantic Kernel应用程序开发框架，能够让开发者通过传统的编程语言进行面向LLM AI的编程，它和langchain的定位很类似。</span></li></ul></ul><p id="u2d96f9e9"><br></p><p id="u0d18bdb8"><strong><span>总结：</span></strong></p><ul><li id="ucf11f3b5"><strong><span>受欢迎、发展快, 产生类似于chatpdf、chatdoc的基于文档的问答应用</span></strong></li><li id="u22fc00b8"><strong><span>LangChain的应用解决能力如果发展的不够强、不够快，是容易被大公司的平台代替的，这也是他为什么要开源的原因。</span></strong></li></ul><p id="u5772bbd1"><br></p><h5 id="TpOae"><span>2. LangChain应用案例分析</span></h5><p id="u7dfd3674"><span>以gpt4-pdf-chatbot-langchain 为例，构建基于文档的问答机器人。</span></p><p id="u8ccfc2ae"><img width="944" id="ucb30d32f" src="/assets/yuque/4001595c364e3fa2f1414606.png" loading="lazy" alt="原笔记插图"></p><p id="u622e5818"><br></p><p id="ucc5c9714"><strong><span>文档内容上传/加载流程:</span></strong></p><ol><li id="uf808a89c"><span>通过langchain的docs loader加载pdf (langchai支持非常丰富的文档格式，后续文章介绍)</span></li><li id="u5615c7de"><span>将加载的文档内容通过text splitter切分为chunk</span></li><li id="u83da441d"><span>然后将切分为chunk的文本通过embedding转换为向量，并存储到向量数据库中, 这里使用的是OpenAI的embeddings，当然也可以使用其他模型如</span><span>HuggingFace等</span></li></ol><p id="u8d95c290"><span></span></p><p id="udc90914e"><strong><span>问答流程:</span></strong></p><ol><li id="uce3bf578"><span>用户输入问题，以及历史对话输入给大模型(如gpt3.5)</span></li><li id="u6de3946b"><span>大模型根据当前问题和上下文给出一个单独的问题</span></li><li id="u4a9f3d8f"><span>根据问题匹配相似度近的文档内容</span></li><li id="ue43352f8"><span>将问题和相关的内容提交到大模型生成答案</span></li></ol><p id="ue9af8cdc"><br></p><p id="udc9bb3db"><strong><span>注意这里面有个很有趣的问题：</span></strong><span>在一个看似简单的【chatPDF】场景，大模型也被调用了两次，第一次也是借助大模型做类似query parse的事情。第二次才是真正的提交大模型获得回复；</span></p><p id="ueab9af15"><span></span></p><p id="u3a9cf800"><span>在线的Chatpdf测试:  </span><a href="https://www.chatpdf.com/"><span>https://www.chatpdf.com/</span></a></p><p id="u0c51b04c"><span></span></p><h5 id="N948u"><span>2. Langchain在AIGC生态的位置</span></h5><p id="u856177cf"><span>从图中可以看出，在AIGC的整个生态当中，</span><strong><span>LangChain是界于基础大模型和上层应用之间，同类产品包括DUST、GPTIndex和微软Azure的Semantic Kernel等。</span></strong></p><p id="ue299c927"><span>微软Azure的</span><span>Semantic Kernel，由于和OpenAI的合作关系，不太可能支持其他的大模型。</span></p><p id="u2455cf3c"><span></span></p><p id="u4edad4d0"><img id="u1df850e7" src="/assets/yuque/ca2a424d518923fe4ea620d5.png" loading="lazy" alt="原笔记插图"></p><p id="udf9d671a"><br></p><h2 id="S9jYG"><span>四、LangChain技术架构</span></h2><ul><li id="uebbc66ae"><span>LangChain面向的对象是应用开发者，提供了比较丰富的组件以及常见的模型、工具继承，使开发者能够快速、灵活的开发AI应用。</span></li><li id="u34116b18"><span>LangChain主要包括Indexes、Chains、Prompts、Memory、LLMs、Agents等组件。</span></li><li id="u059a0a24"><strong><span>LLMs</span></strong><span>: 对常用大模型集成的支撑，包括OpenAI、Hugging Face、Cohere、Modal、Petals等。也支持集成自定义模型，缓存模型调用的结果等。</span></li></ul><p id="u12fd8235"><img id="u319db315" src="/assets/yuque/3038c2b4dd63ea0f0df73672.png" loading="lazy" alt="原笔记插图"></p><p id="udb6fff7f"><br></p><h5 id="NCjpV"><span>4.1 索引(Indexes)</span></h5><p id="u46334c4e"><span>索引主要是包含文档结构化的相关组件，包括文档加载器、文档分割器、嵌入、向量数据库和查询器</span></p><p id="u6f3e01b3"><strong><span></span></strong></p><p id="udc356a2b"><strong><span>文档加载器</span></strong><span>: 主要加载各种类型的文档，包括json、csv、pdf、word、html、email、s3、url等大部分常见的内容格式。</span></p><p id="uf948bb32"><strong><span>文档分割器</span></strong><span>: 将文档分割为小的chunk，比如2000个文字</span></p><p id="u053d8052"><strong><span>Embeddings</span></strong><span>: 将文本内容向量化，支持OpenAI、HuggingFace、TensorFlow以及自己训练的模型</span></p><p id="u97de88ac"><strong><span>向量数据库</span></strong><span>: 主要存储向量和文档内容, 支持包括Pinecode、Chroma、FAISS、Milvus、ElasticSearch、OpenSearch等大多数向量数据库。</span></p><p id="u9336ac7a"><strong><span>查询器</span></strong><span>: 根据query查询文档，包括ChatGPT plugin retriver、vectorestore rereiver等</span></p><p id="u38645067"><span></span></p><h5 id="nW5y2"><span>4.2 模型</span></h5><p id="u5c743402"><strong><span>LLMs</span></strong><span>: 对常用大模型集成的支撑，包括OpenAI、Hugging Face、Cohere、Modal、Petals等。也支持集成自定义模型，缓存模型调用的结果等。</span></p><p id="u628751ca"><strong><span>ChatModels</span></strong><span>: 对对话模型集成的支持，如OpenAI.</span></p><p id="u89024730"><strong><span>Embeddings</span></strong><span>: 对embedding模型集成的支持，包括OpenAI Embeddings、Huggung Face Embeddings、自定义模型等。</span></p><p id="uddc1013e"><span></span></p><h5 id="DNkd0"><span>4.3 Prompt</span></h5><p id="u4bb65690"><strong><span>Prompt Templates</span></strong><span>: 对用户的输入进行prompt管理和优化，包括prompt templates和chat prompt templates，模板能够简化用户的输入。</span></p><p id="u5c6d849f"><strong><span>exmaple selectors</span></strong><span>: 根据用户的输入，返回protmt样例</span></p><p id="ud7318aab"><strong><span>Output Parsers</span></strong><span>: 对大模型的返回结果输出进行优化。</span></p><p id="uf7386e3e"><span></span></p><h5 id="GhjUJ"><span>4.4 Memory</span></h5><p id="uc5c29ab6"><span>在与LLM交互的过程中，能够记录上下文历史状态，如chat history。这些内容可以在不同的chain进行信息保存，使模型根据之前的反馈，进行预测修正，提高回答问题的准确度。</span></p><p id="ub6210db2"><span></span></p><h5 id="ejxSQ"><span>4.5 Chain</span></h5><p id="u912a01b3"><span>Chain在这里是一个比较核心的组件，类似于流程的编排，包含基本的组件，如prompt、LLM、agent等，也可以包含其他chain。</span></p><p id="u0ed97ccf"><span></span></p><p id="ue0272722"><span>目前langchain也包含很多常用的chain，如LLM chain、QA chain、API chain等。</span></p><p id="ubfd3f055"><span></span></p><h5 id="o8IwT"><span>4.6 Agent </span></h5><p id="u379d049b"><span>Agent主要是跟三方系统进行交互、调用处理等</span></p><p id="u1d218356"><span></span></p><p id="u7492f359"><strong><span>Tools</span></strong><span>: 与其他组件交互，如调用bash、bing/google search或者是其他的chain或者agent</span></p><p id="u34670f1f"><strong><span>Agent</span></strong><span>: 包括LLM Agent、Conversation Agent等.</span></p><p id="u9574bb00"><strong><span>Toolkit</span></strong><span>: 包括OpenAPI agent、数据库agent、向量存储agent等，通过这些agent从外部系统查询结果</span></p><p id="ubeecf14d"><strong><span>Agent Executor:</span></strong><span> Agent可以决定在不同情况，采用具体的LLM、以及搜索引擎、外部或自定义工具。同时，在没有定义清楚的chain的情况下，根据用户输入、上一步结果，做出下一步操作的决策，直到目的达成。</span></p><p id="u20e1ae56"><span></span></p><p id="u2eae2daa"><strong><span>总结: </span></strong></p><p id="ucc4a81ba"><span>从目前了解的信息，langchain在大模型的应用层面提供了一个端到端的技术方案，特别是在私有化和特定场景能够将现有的文档、信息和数据结合大模型充分的利用起来。</span></p><p id="uc8f861d0"><span></span></p><p id="u820de59a"><span>从技术角度上，langchain的设计也比较灵活，除了大部分常用的场景外，也比较容易去按照自己的场景去定制。</span></p><h2 id="xzaT9"><span>五、LangChain思考</span></h2><h5 id="VznPr"><span>5.1 </span><strong><span>它是万能的吗？</span></strong></h5><p id="u7b1c3c0c"><span>没有一款框架是万能的，LangChain也如此。如同算法训练框架百花齐放，就是因为个人/企业面临的场景是极其复杂的。有实力的研发公司，最终都会自研这种框架，以更好的适配企业的发展（这跟云原生没有任何冲突）</span></p><p id="u9cbbb69c"><strong><span>现有的LangChain是ToDeveloper的逻辑，理念很好，但目前依靠他自己发展，能力还是单薄的，所以要开源</span></strong></p><p id="u90914c84"><span></span></p><h5 id="Vc9Ut"><span>5.2 </span><strong><span>做好类似LangChain的核心在哪里</span></strong></h5><ul><li id="u3f51af8c"><strong><span>对大模型和应用程序构建有很深的理解，能够做好框架的设计 - - - &gt; 这是框架设计能力</span></strong></li><li id="ue7e7d911"><strong><span>有很强的场景化算法解决能力</span></strong><span>（比如为不同类型、不同场景的文档构建语义话的理解和检索能力）- - - &gt; </span><strong><span>这是框架的差异化或者叫做能拉开同类框架的竞争力。</span></strong><span>否则有实力的公司，推出这种带有可扩展性的设计框架并不会很复杂，关键是框架里面内置的应用场景解决能力是否足够的丰富。目前LangChain集成了不少场景化解决能力。</span></li></ul><p id="u35355bde"><span></span></p><h5 id="PGeEo"><span>5.3 </span><strong><span>企业专属大模型项目（即2号项目）与LangChain的关系</span></strong></h5><ul><li id="u51f76b13"><span>企业专属大模型的定位和LangChain不一样，2号项目本质是一种接近端到端的解决方案或者产品能力。以文档摘要或者文档问答为例，我们并不需要企业或企业的开发者自行实现问答或摘要的逻辑，而是直接使用此类能力</span></li><li id="u6c3aab87"><span>LangChain是搭建应用市场需要的一种工具，是处在上层应用解决方案和底层大模型中间的开发框架层</span></li></ul><p id="udac3ba91"><span></span></p><p id="u3bb86676"><img width="472" id="uc4a21f3e" src="/assets/yuque/86beaa37117ad7ddf5999248.png" loading="lazy" alt="原笔记插图"></p><p id="uba8f58cc"><br></p><h5 id="Ny9o6"><span>5.4 </span><strong><span>我们是否要单独推出LangChain？</span></strong></h5><p id="u6e236299"><strong><span>值得推出</span></strong></p><p id="uffb36e27"><span>我认为值得单独推出LangChain，让LangChain更加纯粹和专注于LLMs应用开放框架的设计，而且为了让LLMs应用框架不仅仅只是技术框架，而是具备丰富的场景化应用解决能力，肯定需要开源，也可以与ModelScope紧密结合。最终能够在阿里云+钉钉这样的生态环境中，让这种框架成长为大模型应用程序构建的底层工具。可类比成</span></p><ul><li id="u344086d6"><span>pytorch 是模型训练工具</span></li><li id="ud6c93860"><span>LangChain是大模型应用程序构建工具+应用程序生态</span></li></ul><p id="u4f6f8c9d"><span></span></p><p id="u9a43e6df"><strong><span>另辟蹊径的创新思路【没有那么复杂的生产关系】</span></strong></p><ul><li id="ue6312afc"><span>1、底层是dashscope - - - 这一层是确定的</span></li><li id="u906eae63"><span>2、中间层是 LangChain 开发框架 ---- </span><strong><span>这一层是缺少的，因为这是【技术的视野】</span></strong></li><li id="u51ea7b56"><span>3、上层是业务/产品解决方案 - - - 这一层是不确定的，理论上解决方案团队都可以做，生产关系协同复杂</span></li></ul><p id="uc2fada0a"><strong><span></span></strong></p><p id="u4dba5597"><strong><span>会改变我们的商业模式</span></strong></p><p id="u55825e69"><span>会有很多人加入进来丰富这个能力</span></p><p id="u80367450"><span></span></p><p id="ub172c49c"><span></span></p><h2 id="cOKzn"><span>附录（暂时没有用）</span></h2><p id="ud48ce361"><img width="480" id="u1b4089f5" src="/assets/yuque/b2fb0e3fea3297e5f6c11ccf.png" loading="lazy" alt="原笔记插图"></p><p id="u56dcfcc5"><br></p><p id="u7d78be69"><br></p><p id="u26f90566"><br></p><p id="u1b900740"><br></p><p id="ud188233b"><br></p><p id="u4b5baeb7"><br></p><p id="u36668b7b"><br></p><p id="ua90c974b"><span>langchain调研</span></p><h1 id="Ncmhz"><span>背景知识</span></h1><h2 id="gZBHt"><span>大模型LLM（Large Language Model）与AIGC</span></h2><h3 id="OFO4c"><span>小模型与大模型的定义</span></h3><p id="u099978c9"><strong><span>“小模型”</span></strong><span>：针对特定应用场景需求进行训练，能完成特定任务，但是换到另外一个应用场景中可能并不适用，需要重新训练（我们现在用的大多数模型都是这样）。这些模型训练基本是“手工作坊式”，并且模型训练需要大规模的标注数据，如果某些应用场景的数据量少，训练出的模型精度就会不理想。</span></p><p id="uc5e6631b"><strong><span>“大模型”</span></strong><span>：也称为“</span><strong><span>大规模预训练模型</span></strong><span>”，指在大规模无标注数据上进行训练，学习出一种特征和规则。基于大模型进行应用开发时，将大模型进行微调（在下游小规模有标注数据进行二次训练）或者不进行微调，就可以完成多个应用场景的任务，实现通用的智能能力。</span></p><h3 id="kMUxt"><span>大模型的过去</span></h3><p id="u18b0d293"><span>大模型前期也被称之为预训练模型，主要运用的是</span><span>迁移学习（transfer learing）</span><span>的思想，即当目标场景的数据不足时，首先在数据量庞大的公开数据集上训练模型，然后将其迁移到目标场景中，通过目标场景中的小数据集进行微调 ，使模型达到需要的性能 。在这一过程中，这种在公开数据集训练过的深层网络模型，被称为“预训练模型”。使用预训练模型很大程度上降低下游任务模型对标注数据数量的要求，从而可以很好地处理一些难以获得大量标注数据的新场景。</span></p><p id="udb785b91"><span>2018年出现的大规模</span><span>自监督（self-supervised）</span><span>神经网络是真正具有革命性的。这类模型的精髓是从自然语言句子中创造出一些预测任务来，比如预测下一个词或者预测被掩码（遮挡）词或短语。这时，大量高质量文本语料就意味着自动获得了海量的标注数据。让模型从自己的预测错误中学习10亿+次之后，它就慢慢积累很多语言和世界知识，这让模型在问答或者文本分类等更有意义的任务中也取得好的效果。这里面典型的代表就包括大家耳熟能详的BERT 和GPT-3，也就是我们说的大模型。</span></p><h3 id="o2Zub"><span>大模型的作用</span></h3><p id="u79c6b2c3"><span>当前大模型底层架构主要通过预训练的transformer模型，引入注意力机制（attention）对句子中每个位置的表征向量，通过其他位置的representation加权求和获得，通过每个位置的每个位置的query, key以及value的表征计算来预测被掩码位置的单词</span></p><p id="u1d691358"><img width="338" id="u7e1efb18" src="/assets/yuque/30b16dee4e7dbb33dd08cba3.png" loading="lazy" alt="原笔记插图"></p><p id="uc77a059e"><img width="631" id="u3207d874" src="/assets/yuque/fc6c9a21d786ebd66b15df77.png" loading="lazy" alt="原笔记插图"></p><p id="u8f4a4302"><img width="617" id="u4566913c" src="/assets/yuque/8823ffa6f54bdb67e0a190ff.png" loading="lazy" alt="原笔记插图"></p><p id="u7010689e"><span>当前大模型在以下两个方面发挥着重要价值：</span></p><ol><li id="u9af0f46c"><span>模型碎片化，提供预训练方案。</span><span>大模型提供了一种可行方案，也就是“预训练大模型+下游任务微调”的方式。大规模预训练可以有效地从大量标记和未标记的数据中捕获知识，通过将知识存储到大量的参数中并对特定任务进行微调，极大地扩展了模型的泛化能力。例如，在NLP领域，预训练大模型共享了预训任务和部分下游任务的参数，在一定程度上解决了通用性的难题，可以被应用于翻译，问答，文本生成等自然语言任务。</span></li><li id="u9f9688b5"><span>发挥自监督学习功能，降低训练与研发成本。</span><span>大模型的自监督学习方法，可以减少数据标注，在一定程度上解决了人工标注成本高、周期长、准确度不高的问题。由于减少了数据标准的成本，使得小样本的学习也能达到比以前更好的能力，并且模型参数规模越大，优势越明显，避免开发人员再进行大规模的训练，使用小样本就可以训练自己所需模型，极大降低开发使用成本。</span></li></ol><h3 id="eUt9I"><span>AIGC（AI Generated Content）</span></h3><p id="ued003307"><span>国内产学研各界对于AIGC的理解是“继专业生成内容（Professional Generated Content，PGC）和用户生成内容（User Generated Content，UGC）之后，利用人工智能技术自动生成内容的新型生产方式”。</span></p><p id="ufcf540b4"><img id="ubb8edb6e" src="/assets/yuque/cbdc8bf9b45ff23ee8bb690b.png" loading="lazy" alt="原笔记插图"></p><p id="u2a081806"><span></span></p><h2 id="cLFiu"><span>LangChain的定义</span></h2><p id="u27aae014"><span>LangChain的本质是一个用于开发基于语言模型的应用程序开发框架，主要通过提供一套工具、组件和接口，来简化创建由大型语言模型 (LLM) 和聊天模型提供支持的应用程序的过程。LangChain 可以轻松管理与语言模型的交互，将多个组件链接在一起，并集成额外的资源，例如 API 和数据库。简单来讲，就是一个链接面向用户程序和LLM的中间层。</span></p><h1 id="UV6SN"><span>基础框架</span></h1><p id="u01f1ad59"><span>LangChain的核心是“chain”（链条），可以把chain理解为任务。一个chain就是一个任务，在任务（链）上是一个个环环相扣的组件，其中主要包括以下几种components：</span></p><ul><li id="u8a5b0dfe"><strong><span>prompt templates</span></strong><span>：prompt代表“输入”，即输入给大模型的“问题”或者“意图”，令大模型按照用户真实的目的去实现返回。一个好的prompt，需要通过prompt negineering，对意图进行丰富的组装。Langchain在prompt构建方面提供了大量的模版。</span></li><li id="u6c119c42"><strong><span>models</span></strong><span>：model是langchain提供大模型能力的核心基础，即底层调用的模型能力。</span></li><li id="u40777305"><strong><span>agents</span></strong><span>：agent相当于一个任务管家，帮助对用户的意图进行拆分，同时调用相应的工具帮助用户解决问题。</span></li><li id="u0eaec951"><strong><span>indexes</span></strong><span>：主要是一种组织文档的方式，使语言模型更容易与它们交互，或者说用于获取相关文档并将它们与语言模型组合的接口。</span></li><li id="ube6cc8d8"><strong><span>memory</span></strong><span>：类似于LSTM中的 short-term memory / long-term memory</span></li></ul><p id="u51e9a459"><br></p><h1 id="nj22V"><span>实战Demo</span></h1><h2 id="XQdnp"><span>前置准备</span></h2><h3 id="o8M0z"><span>OPENAIKEY</span></h3><p id="u6701da61"><span>需要提前注册OpenAI的账号获取OpenAIKEY，注册时需要海外电话号码，若没有对应的资源，可以到淘宝上购买一个APIKEY，费用约9.8元（同时获取访问账号+密码+apikey，但账号可能一段时间后会被block）。</span></p><h3 id="xauFQ"><span>PYTHON 版本</span></h3><p id="u55439d93"><span>Python环境需要在3.9以上。</span></p><h3 id="AFPsT"><span>安装包与环境</span></h3><pre id="t5ODR"><code>!pip install openai
+!pip install langchain</code></pre><pre id="lPpFQ"><code>import os
+os.environ["OPENAI_API_KEY"] = '你的api key'</code></pre><h2 id="CeT9c"><span>Langchain部件</span></h2><h3 id="GfutQ"><span>Schema</span></h3><p id="u976fc422"><span>与LLMs交互的基础数据结构，主要包括Text与 Message两类。</span></p><ul><li id="ue4a9e627"><span>Text：普通自然语言文本</span></li><li id="u728e0916"><span>Message：是一种特殊的结构体，对每一种输入，可以赋予一个特定的role，让模型更好的理解上下文</span></li></ul><h3 id="xxHAy"><span>Models</span></h3><p id="u8eda6013"><span>langchain提供的model，主要包括 language model与 text embedding model两大类，其中LLM与chat model是language model中的核心要素。</span></p><pre id="UjFN3"><code>from langchain.llms import OpenAI
+from langchain.chat_models import ChatOpenAI
+
+#这里面默认使用的大语言模型是"gpt-3.5-turbo"
+#temperature这个参数是信息熵的高低，或者说是模型生成文本的随机程度，数值越高则随机程度越大，数值越低则确定性越强。
+#这个接口的默认是0.7，我们自己用的时候可以设置为0，看看模型的准确性如何。
+
+llm = OpenAI(temperature=.7)
+chat = ChatOpenAI(temperaturse=.7)</code></pre><h4 id="DgJwp"><span>Language Model</span></h4><p id="u38540927"><span>示例：</span></p><p id="ucde09ab6"><img width="734" id="uc1afa898" src="/assets/yuque/5ca2a68a130af8cf4c3202d0.png" loading="lazy" alt="原笔记插图"></p><p id="ud294782f"><img width="551" id="JYQjb" src="/assets/yuque/d4666adff6811121f430f1b1.png" loading="lazy" alt="原笔记插图"></p><p id="ub5b36e05"><span>其中LLM与chat model除了均可以进行简单的问答之外，二者主要的差别在于：</span></p><ul><li id="ud6e501fd"><span>LLM：出入参数格式为：text -&gt; text，类似于一问一答的形式。可以用简单的文本prompt，让模型生成长文本内容。</span></li></ul><p id="u1081b661"><img width="730" id="u1005d198" src="/assets/yuque/ffc697dbeaa90c5853fe70b3.png" loading="lazy" alt="原笔记插图"></p><ul><li id="u359a4ceb"><span>Chat Model：与LLM 的最大区别是它</span><span>可以支持输入更多的上下文和提示，并给出模型更多的指引来回答特定要求的问题。区别于普通的Text schema，可以通过 Message 这个 schema进行实现，如：</span></li></ul><pre id="VSiZ8"><code>chat(
+    [
+        SystemMessage(content="你是一个小学一年级数学老师，可以帮助学生布置今天的作业"),
+        HumanMessage(content="我今天的数学作业是什么？")
+    ]
+)</code></pre><p id="u2a534594"><span>Langchain提供的Message类型主要包含：AIMessage、HumanMessage、SystemMessage、ChatMessage。</span></p><p id="uab674e29"><img id="u98cf9526" src="/assets/yuque/04526df1e1d729583604dd06.png" loading="lazy" alt="原笔记插图"></p><p id="u9adbca8c"><img id="u18d820a3" src="/assets/yuque/2f627eb00eba771688e2fc53.png" loading="lazy" alt="原笔记插图"></p><p id="u8ab474ed"><span>还可以通过提供AI的回答再次进行交互：</span></p><p id="u7e84b33e"><img id="u8cc502e7" src="/assets/yuque/4c92082843c008dec08e72e3.png" loading="lazy" alt="原笔记插图"></p><h4 id="bITOf"><span>Text Embedding Model</span></h4><p id="ua459fa36"><span>langchain另一种model类型，支持将输入的文本向量化，通过底层调用不同模型的embedding，进行在线转换：</span></p><p id="u55325a89"><img width="739" id="u89962de0" src="/assets/yuque/ace2420396eabce41d2fd7c5.png" loading="lazy" alt="原笔记插图"></p><p id="u50bf4c37"><span></span></p><p id="udbf286a8"><span>我们每次调用以上模型，会带来一定量的token开销，可以通过callback方式进行查看：</span></p><p id="u46808c3e"><img id="u57577ec4" src="/assets/yuque/734d7b48e08d50ec0380c164.png" loading="lazy" alt="原笔记插图"></p><h3 id="YLKcz"><span>Prompts</span></h3><p id="u28526126"><span>langchain支持我们通过构建提示信息模版，让模型能够更好地理解输入信息，并组织出更好的答案。</span></p><p id="uacba3bb9"><span>“提示信息，或者指示信息。好的提示信息和信息结构可以让LLM获得更好的，或者说更贴切的答案。</span></p><p id="u8119713d"><span>这里可以构造提示模版，来让语言模型来组织答案。大家可以进一步理解一下 "chain" 其实就是不同模型的组合，不同提示信息的组合，而模型的作用就是将这些chain上的每一个节点的信息组合在一起构造一个自然语言的答案。我个人理解这种组合带给我们工程实践上的巨大效能提升：对任务进行拆解，检索并最终构造组织自然语言的回答，可以在很多场景上带给我们信息服务质量的提升。</span></p><p id="u2da0fadc"><span>提示工程是大模型发挥强大作用的基石。” -- </span><em><span>蚂蚁集团 多比</span></em></p><h4 id="Q2xSC"><span>Prompt Templates</span></h4><p id="ufa75f61c"><span>langchain提供丰富的prompt 模版，用户可以进行自定义的模版组合与拼接。示例：</span></p><pre id="xgWNc"><code>from langchain.prompts import PromptTemplate, ChatPromptTemplate</code></pre><p id="ue638d228"><img id="u679c7b16" src="/assets/yuque/bed015b0e317749b094e9433.png" loading="lazy" alt="原笔记插图"></p><p id="u2cdb8f99"><span></span></p><p id="u3a2c6e00"><span>如何创建一个prompt template，包括无自定义参数版与自定义参数版：</span></p><p id="u13d57d3f"><img id="u24b4e249" src="/assets/yuque/1eba05ba047cc6f0980de7c4.png" loading="lazy" alt="原笔记插图"></p><p id="ue5ddbabd"><span></span></p><p id="u8130da32"><span>prompt template也可以支持被序列化，如存储到一个json文件：</span></p><pre id="w3l2T"><code>prompt_template.save("awesome_prompt.json")</code></pre><p id="u8f78dd0f"><img width="749" id="uf810c086" src="/assets/yuque/3bc8f98c99d3b91df0f32fe3.png" loading="lazy" alt="原笔记插图"></p><p id="uc5df73d0"><span>甚至可以通过喂给prompt template模型一些输入输出的例子，让它更好地对我们的问答进行理解，从而给出我们想要的理想形式：</span></p><p id="u4e4fc16c"><img width="748" id="u6ed16be7" src="/assets/yuque/63a9e732fa477f40baf5c955.png" loading="lazy" alt="原笔记插图"></p><p id="u9f74ef9d"><span>当自有的examples数量实在太多了，可以对examples进行筛选，这时我们可以使用ExampleSelector，设置规则对example进行限制：</span></p><p id="u9af25ec2"><img id="ud093594f" src="/assets/yuque/60c6e480ec75c064c661d12f.png" loading="lazy" alt="原笔记插图"></p><h3 id="xSLyR"><span>Indexes</span></h3><p id="u82c69b77"><span>Indexes在langchain中，是具有挑战性的一部分，其目的是将文档作为输入喂给模型，从而实现私有化知识库对模型的输入。其中，包含以下几个步骤和</span><a href="https://github.com/liaokongVFX/LangChain-Chinese-Getting-Started-Guide"><span>核心概念</span></a><span>：</span></p><h4 id="jarVP"><span>基础概念</span></h4><h5 id="rNpJx"><span>Loader 加载器</span></h5><p id="udedc4298"><span>顾名思义，这个就是从指定源进行加载数据的。比如：文件夹 DirectoryLoader、Azure 存储 AzureBlobStorageContainerLoader、CSV文件 CSVLoader、印象笔记 EverNoteLoader、Google网盘 GoogleDriveLoader、任意的网页 UnstructuredHTMLLoader、PDF PyPDFLoader、S3 S3DirectoryLoader/S3FileLoader、Youtube YoutubeLoader 等等，上面只是简单的进行列举了几个，官方提供了超级的多的加载器供你使用。</span></p><p id="uc7dd9e81"><a href="https://python.langchain.com/en/latest/modules/indexes/document_loaders.html"><span>https://python.langchain.com/en/latest/modules/indexes/document_loaders.html</span></a></p><h5 id="n0c8m"><span>Document 文档</span></h5><p id="u2721f368"><span>当使用loader加载器读取到数据源后，数据源需要转换成 Document 对象后，后续才能进行使用。</span></p><h5 id="pZmz7"><span>Text Spltters 文本分割</span></h5><p id="u34367dc5"><span>顾名思义，文本分割就是用来分割文本的。为什么需要分割文本？因为我们每次不管是做把文本当作 prompt 发给 openai api ，还是还是使用 openai api embedding 功能都是有字符限制的。</span></p><p id="ud3804c6e"><span>比如我们将一份300页的 pdf 发给 openai api，让他进行总结，他肯定会报超过最大 Token 错。所以这里就需要使用文本分割器去分割我们 loader 进来的 Document。</span></p><h4 id="E34Km"><span>Document Loader</span></h4><p id="u4e012ef9"><span>以下例子中，我们选择以pdf格式的文件为例子：</span></p><pre id="hqjC9"><code>!pip install pypdf
+from langchain.document_loaders import PyPDFLoader
+loader = PyPDFLoader("example_data/layout-parser-paper.pdf")
+pages = loader.load_and_split()</code></pre><p id="udb2a6214"><img id="u89bfe11e" src="/assets/yuque/ccca506881968eecad8d1fa6.png" loading="lazy" alt="原笔记插图"><span></span></p><h4 id="enVa2"><span>Text Splitters</span></h4><p id="u630cec67"><span>在load完不同格式的文件之后，第二步是将文本进行切块。langchain默认的文本分割器是RecursiveCharacterTextSplitter，原理是读入一连串的文本字符，将长文本按照某些规定的好、优先级最高的分隔符进行切块（chunk），如果切出来的“块”太长，会按照优先级第二高的分隔符再次进行切块，以此类推...</span></p><p id="uc4dff4ed"><span>默认的分隔符列表是：["\n\n","\n"," ",""]</span></p><p id="uda06c46b"><img width="730" id="u8acddaa3" src="/assets/yuque/a3bc6e259dd22bb32ee5eef0.png" loading="lazy" alt="原笔记插图"></p><h4 id="CdEvT"><span>Vectorstores</span></h4><p id="ud626ba19"><span>又称为“向量存储接口”，即将split好的文本进行embedding向量化，以更好地对模型进行投喂。langchain中常用的接口包含FAISS(facebook AI Similarity Search)、Chroma等。向量化后可以使用similarity_search进行query的问答，抓取出相关的文本块，构成一个简单的问答系统。</span></p><p id="ub9db0944"><img width="741" id="ua18f080b" src="/assets/yuque/e5f72bf1fea36aa0f10d8817.png" loading="lazy" alt="原笔记插图"></p><h4 id="yKERE"><span>Retrievers</span></h4><p id="u29213bd1"><span>langchain还支持调用retriever接口，用于简单的文本query和文档取回。通用的retriever接口十分丰富，比如基于vectorstore，有vectorstoreRetriever的方法，具体使用形式：</span></p><p id="ue45b6a2c"><img width="730" id="uf166fa58" src="/assets/yuque/4a691518e0c60668e0b93155.png" loading="lazy" alt="原笔记插图"></p><h3 id="LfEBh"><span>Memory</span></h3><p id="u7f0fb131"><span>顾名思义，是langchain在接收用户交互信息时，对部分states进行记忆/存储的过程。memory存储的单元实体是chat message，可以支持譬如返回最近n条messages，或者对前n条message的一个总结。</span></p><p id="ue7d1cfdd"><img width="737" id="u6aad56c2" src="/assets/yuque/5488d0f3e01ddf5ffdbbf1e3.png" loading="lazy" alt="原笔记插图"></p><p id="u91e38ce4"><br></p><h3 id="R0Hvy"><span>Chain</span></h3><p id="u44ee8a82"><strong><span>“Why do we need chains?</span></strong></p><p id="u8d7e0417"><span>Chains allow us to combine multiple components together to create a single, coherent application. For example, we can create a chain that takes user input, formats it with a PromptTemplate, and then passes the formatted response to an LLM. We can build more complex chains by combining multiple chains together, or by combining chains with other components.” -- 官方介绍文档</span></p><p id="u048a24b4"><span>有了上面这些部件作为基础，接下来介绍我们核心的主体 -- chain，主要介绍以下三类不同的chain：</span></p><ul><li id="uae5a4c10"><span>简单的LLM chain</span></li><li id="u960c0864"><span>时序sequential chains</span></li><li id="u44c26b45"><span>问答模型的chain</span></li></ul><h4 id="AadRy"><span>LLM Chain</span></h4><p id="uc6f4cd4a"><span>最基础的LLM Chain，是通过用户构建prompt template，将其与用户的输入进行格式统一之后喂给大模型进行返回。</span></p><pre id="Kcbfy"><code>from langchain.chains import LLMChain
+chain = LLMChain(llm=llm, prompt=prompt)</code></pre><p id="ud2f63523"><img width="746" id="u4482e01e" src="/assets/yuque/297a3ed77b9313439b3f32ed.png" loading="lazy" alt="原笔记插图"></p><p id="ub598d292"><span>还可以对chain添加memory，让memory buffer存储下来，有利于模型理解前后文的问题：</span></p><p id="uf30ae3f0"><img width="744" id="u4e33741c" src="/assets/yuque/46e871262e789397734ad944.png" loading="lazy" alt="原笔记插图"></p><h4 id="hDYIM"><span>Sequential Chain</span></h4><p id="u861ea1ca"><span>当我们需要组装多个不同的chain来实现多个目的时，可以使用langchain内置的sequential chain模块，将不同chain首尾相接（前一个的output作为下一个的input）来进行。其中，如果input和output都是singular（即单一的输入输出），那么可以使用SimpleSequentialChain 模块，如果输入输出的格式较为复杂，使用SequentialChain 模块。</span></p><p id="ua31af147"><span>简单版：</span></p><p id="u57cbde79"><img id="ueb701ae9" src="/assets/yuque/c19d213dd2945eed3b7228ed.png" loading="lazy" alt="原笔记插图"></p><p id="udcc86838"><span>复杂版：</span></p><p id="u4b909248"><img id="ua3080aa9" src="/assets/yuque/e4d60db3d0a7a19d84c905a5.png" loading="lazy" alt="原笔记插图"></p><h4 id="Po6ly"><span>Question Answering</span></h4><p id="uc5dbe1dc"><span>通过chain的组装，可以解决诸多实际问题，简易问答系统的搭建就是其中一个例子。</span></p><pre id="VGmqO"><code>from langchain.chains.qa_with_sources import load_qa_with_sources_chain
+from langchain.llms import OpenAI</code></pre><p id="u7311b9b8"><span>第一步需要准备数据，即重复上面从prompt到index的过程，此处不再赘述。</span></p><p id="u5ba02dc5"><span>第二步，先解释几种不同的chain type：</span></p><ul><li id="ubbd8b8fd"><span>stuff：</span><span>把输入文本</span><span>一整个丢进去，但是文本的token数可能会超。输入和输出不超过4097个token。</span></li></ul><p id="u4018fc2c"><img id="u0f3624a5" src="/assets/yuque/0c1dfa87f362750139edb1bc.png" loading="lazy" alt="原笔记插图"></p><ul><li id="ua241a54a"><span>map_reduce：</span><span>分成若干个小的chunk丢给模型，每个小的chunk进行summary，然后再把所有的小块的summary汇总成最后的summary返回。好处是把大的任务切分成了小的任务，坏处是不同块的切分阻断了原本块与块之间的上下文连贯性信息。</span></li></ul><p id="u47c8c439"><img width="745" id="udb2af3da" src="/assets/yuque/8cf77b326b476e022c8628de.png" loading="lazy" alt="原笔记插图"></p><ul><li id="u112ac489"><span>refine：</span><span>依然是切分成若干小的chunk，但是每次把当前chunk的摘要信息+新的chunk重新丢给模型，好处是保留了块与块之间的连贯信息，坏处是效率低，费token，贵。</span></li></ul><p id="u22f52389"><img id="uc0b39ff6" src="/assets/yuque/532a3e82c70996435c167fe6.png" loading="lazy" alt="原笔记插图"></p><ul><li id="u8a363ddf"><span>map-rerank：</span><span>切分成若干小的chunk，然后对每个块进行获取摘要信息，并且打分，最后可以指定rank大于多少的时候才输出。</span></li></ul><p id="u2ad75876"><img id="ubebc7e5c" src="/assets/yuque/f29751674f04ed68a92d6005.png" loading="lazy" alt="原笔记插图"></p><h3 id="du3bq"><span>Agent</span></h3><p id="u16ce58ae"><span>Agent是一个模型的封装器，它通过接收用户的输入信息，返回一个相应的“动作”和“动作所需要的输入信息”。</span></p><p id="u25de4e21"><span>通俗来说，Agent就是将模型（通常为LLM）进行封装，使得它可以通过用户的输入，理解用户的意图，然后返回一个特定的动作类型和参数。这样根据动作类型和参数可以调用相关的工具来满足用户的需求。</span></p><p id="u545fb995"><span>LangChain提供的工具很多，包括bash脚本执行工具，google搜索等等。</span></p><p id="u72831847"><span>In order to load agents, you should understand the following concepts:</span></p><ul><li id="uabbe4e51"><span>Tool: A function that performs a specific duty. This can be things like: Google Search, Database lookup, Python REPL, other chains. The interface for a tool is currently a function that is expected to have a string as an input, with a string as an output.</span></li><li id="ubd05fac1"><span>LLM: The language model powering the agent.</span></li><li id="uc94fdf3b"><span>Agent: The agent to use. This should be a string that references a support agent class. Because this notebook focuses on the simplest, highest level API, this only covers using the standard supported agents. If you want to implement a custom agent, see the documentation for custom agents (coming soon).</span></li></ul><p id="udfcf02c5"><span>更详细的例子：</span></p><p id="uae538c58"><span id="Ybvn8"><a href="https://zhuanlan.zhihu.com/p/619344042">ChatGPT|LangChain Agent原理介绍</a></span></p><p id="u2fe04a0a"><span></span></p><p id="ua3d12ea3"><span>完整代码notebook：</span></p><span id="MOS8B"></span><span id="JVRxa"></span><p id="ud44b1a8c"><br></p><h1 id="ip1Wr"><span>对小组的启发</span></h1><p id="u8068fcf1"><span>结合</span><span><span>[内部链接已移除]</span></span><span> 《大模型应用调研》 ：</span></p><h2 id="COfDJ"><span>资产增厚</span></h2><p id="ua379a61c"><span>由于Langchain提供了大量易于操作的大模型调用接口，从企业资产增厚的视角看，我大概构思了两类大的场景：</span></p><ol><li id="uf41c94f2"><span>通过预设详细的prompt，组装简单的chain，实现对我们未采买的、公域知识的获取，比如可以直接询问一家企业的联系方式，但是这种情况，个人觉得只适用于我们已有一部分资产，通过LLM去获取增量；很难通过LLM去获取一个我们完全未知的领域信息（存在准确性问题）；</span></li><li id="u81f74987"><span>已有知识的整合、转换：比如对海外企业数据进行语言翻译，比如对文书、新闻、招投标等文本数据进行NER（命名实体识别），比如基于</span></li><li id="u68bca289"></ol><h2 id="XyxLB"><span>内容解析与提取+算法模型训练优化</span></h2><p id="u52c12dc8"><span>在内容解析与提取上，用langchain构建不同的chain，也可以轻松完成诸如NER（命名实体识别）的任务（待准确率验证），以及复杂文本的解析。另外，由于langchain自带 text embedding model，我们也可以将诸如企业向量信息投喂给模型，获取对应的embedding，帮助算法同学跳过embedding训练步骤，简化算法流程。</span></p><h2 id="vcukx"><span>问答系统</span></h2><p id="ueebc2dbd"><span>由于chain中介绍了大量的问答系统的构建，基于本地知识库，我们可以用大量便捷的模版，进行问答模型的构建。该类场景可以运用在：基于本地模型/数据知识库建立的 智能找表/建模 知识、基于企业/站外知识库建立的智能找数机器人、以及类似于瓴羊客服云quick service的智能问答系统等。</span></p><ol><li id="ua8facc34"><span>通过sequential chain的模式，让用户自定义一个场景，再根据场景的结果获取对应的信息。比如：用户输入“杭州最具潜力的企业”，我们预设“回答出企业的联系方式”。通过前后两个chain的构建，可以让模型回答出“是哪个企业”，以及“这个企业的联系方式”；</span></li><li id="u4e797077"><span>通过添加文档作为indexing，构建本地自有知识库作为模型的前置知识，回答类似于上述的信息。</span></li></ol><h2 id="a9iFb"><span>难点与挑战</span></h2><p id="u82499b08"><span>由于个人也是对langchain刚刚进行了解，从小白的视角，我认为对我们小组需要花较多时间以及精力的部分主要有：</span></p><ol><li id="u366092d4"><span>index：知识库的构建，涉及数据加载、清洗的繁琐步骤，同时需要解决数据量巨大的问题；</span></li><li id="ufda0723a"><span>prompt：针对不同场景，需要抽象出一些通用、合适的prompt template，也就是准确有效的prompt engineering；</span></li><li id="ue982cab4"><span>模型使用方面：使用成本的cost，数据安全性需要考虑。</span></li></ol><p id="uf8092879"><br></p><h1 id="aYKqW"><span>参考文档</span></h1><p id="u616c3ad2"><span>【1】官方文档：</span><a href="https://python.langchain.com/en/latest/getting_started/getting_started.html"><span>https://python.langchain.com/en/latest/getting_started/getting_started.html</span></a></p><p id="ub284e494"><span>【2】ata 《LangChain Cookbook-保姆级新手入门》：</span></p><p id="u2696a41d"><span><span>[内部链接已移除]</span></span></p><p id="ua63f6512"><span>【3】《深</span><span>度！阿里大牛详细解码大模型与AIGC》：</span><a href="https://www.8btc.com/article/6813626"><span>https://www.8btc.com/article/6813626</span></a></p><p id="u996ea773"><span>【4】《从“零”开始学LangChain》：</span><a href="https://juejin.cn/post/7230595863692738619"><span>https://juejin.cn/post/7230595863692738619</span></a></p><p id="u8cb55f28"><span></span></p><p id="u6f76c25a"><span></span></p><p id="u3731ee52"><span>langchain组件介绍</span></p><p id="uf6368b6b"><span>本文主要介绍一下LangChain的常用组件以及组件的使用方法和使用场景。</span></p><p id="uccabe9a6"><span></span></p><p id="u16ace0ca"><span>LangChain主要包含下列几大类组件:</span></p><ul><li id="u0f07a544"><span>Models: 常用大模型的集成和交互的封装，如OpenAI</span></li><li id="u2c308a14"><span>Prompt: 常用的prompt模板</span></li><li id="ue849b0dd"><span>Document Loader/Splitter: 主流的文档加载和文本内容分割，如pdf、html等</span></li><li id="ueba772db"><span>VectoreStore: 常用向量数据库的集成和操作的封装, 如Chroma, Pinecode等</span></li><li id="u16a71f30"><span>Memories: 提供上下文记忆功能， 如保存对话历史</span></li><li id="u4018e194"><span>Chains: 确定流程的调用链</span></li><li id="u1999c990"><span>Agents: 不确定流程的调用处理，基于CoT的思想</span></li><li id="u31652532"><span>Tools/Utilities: 常用的工具库，如Bing搜索API、Google搜索API、json数据处理、shell脚本执行、关系/非关系型数据库的SQL CRUD等。</span></li></ul><h4 id="czFSU"><span>一、Models</span></h4><p id="uc97cc4c9"><span>Models主要是对常用的大模型进行集成，在langchain中，包括三种类型的模型:</span></p><ul><li id="u90199e76"><span>LLM: 大语言模型, 输入输出都是文本，如OpenAI</span></li><li id="u7862cedb"><span>对话模型，如ChatOpenAI</span></li><li id="ue193becf"><span>文本embeddings模型，如OpenAIEmbeddings</span></li></ul><p id="u0fd81ed4"><span></span></p><h5 id="XfJoK"><span>1.1 大模型(OpenAI)</span></h5><p id="u7d7650df"><span>OpenAI组件对OpenAI的大模型交互进行了封装，初始化的参数包括模型名称、采样准确度、最大token等，具体的初始化参数如下:</span></p><pre id="IKr3R"><code>    model_name: str = "text-davinci-003"
+    """Model name to use."""
+    temperature: float = 0.7
+    """What sampling temperature to use."""
+    max_tokens: int = 256
+    """The maximum number of tokens to generate in the completion.
+    -1 returns as many tokens as possible given the prompt and
+    the models maximal context size."""
+    top_p: float = 1
+    """Total probability mass of tokens to consider at each step."""
+    frequency_penalty: float = 0
+    """Penalizes repeated tokens according to frequency."""
+    presence_penalty: float = 0
+    """Penalizes repeated tokens."""
+    n: int = 1
+    """How many completions to generate for each prompt."""
+    best_of: int = 1
+    openai_api_key: Optional[str] = None
+    openai_api_base: Optional[str] = None
+    openai_organization: Optional[str] = None</code></pre><p id="ube79f071"><span></span></p><p id="u26a2cc01"><span>OpenAI组件的初始化也比较的简单，运行过程也比较简单。在langchain的实际使用过程中，通常配合agent和chain一起使用。OpenAI组件的输出参数为字符串、输出的内容也是字符串，下边是OpenAI组件的例子:</span></p><pre id="GBeO1"><code>def test_openai_model():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+    llm = OpenAI(temperature=0)
+
+    out = llm("1+1等于多少")
+    print(out)</code></pre><p id="u4ceca493"><span></span></p><h5 id="HvorK"><span>1.2 对话模型(ChatOpenAI)</span></h5><p id="ua5f35f9f"><span>ChatOpenAI组件可以使用OpenAIgpt3.5或gpt4的模型，实现了聊天会话中，AI的回答更为精准。Langchain也对ChatOpenAI的调用进行了封装，初始化参数如下:</span></p><pre id="OGJvC"><code>    model_name: str = "gpt-3.5-turbo"
+    """Model name to use."""
+    temperature: float = 0.7
+    """What sampling temperature to use."""
+    model_kwargs: Dict[str, Any] = Field(default_factory=dict)
+    """Holds any model parameters valid for `create` call not explicitly specified."""
+    openai_api_key: Optional[str] = None
+    openai_organization: Optional[str] = None
+    request_timeout: Optional[Union[float, Tuple[float, float]]] = None
+    """Timeout for requests to OpenAI completion API. Default is 600 seconds."""
+    max_retries: int = 6
+    """Maximum number of retries to make when generating."""
+    streaming: bool = False
+    """Whether to stream the results or not."""
+    n: int = 1
+    """Number of chat completions to generate for each prompt."""
+    max_tokens: Optional[int] = None</code></pre><p id="ubdec1e13"><br></p><p id="uc9ed1031"><span>ChatOpenAI组件的输入为Message数组，输出为AIMessage, 测试代码如下:</span></p><pre id="LJK3x"><code>def test_chat_openai_model():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+    chat_llm = ChatOpenAI(temperature=0)
+
+    messages = [
+        SystemMessage(content="你是一个AI助手，可以帮助做数学计算"),
+        HumanMessage(content="1+1等于多少")
+    ]
+
+    out = chat_llm(messages)
+    print(out)
+</code></pre><p id="ufeb49bb5"><br></p><p id="ue3d7bf73"><span>运行结果如下:</span></p><pre id="hYKIN"><code>AIMessage(content='1+1等于2。', additional_kwargs={}, example=False)</code></pre><p id="ua3319796"><br></p><p id="u3d45ecea"><span>SystemMessage、HumanMessage、AIMessage分别代表系统角色、用户角色和AI角色的消息。</span></p><p id="u1758a205"><span></span></p><h5 id="lzcjG"><span>1.3 文本Embeddings模型(OpenAIEmbeddings)</span></h5><p id="u128967ac"><span>对openAI的embeddings模型的调用进行封装, 能够将一段文本转为向量。OpenAIEmbeddings通常与vectorstore配合使用，如存储内容或检索内容前将文本转为向量值，然后将向量值存储到向量数据库，或者通过向量值在向量数据库查询</span></p><p id="u3ef49a4b"><span></span></p><p id="ueadbf116"><span>OpenAIEmbeddings组件的输入为文本字符串或者文本字符串数据，输出为浮点类型的数组，调用embeddings的代码样例: </span></p><pre id="c0K5n"><code>def test_openai_embeddings_model():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+
+    embeddings = OpenAIEmbeddings(openai_api_version="2020-11-07")
+    text = "今天是5月10日, 在园区举行了510阿里日活动"
+    result = embeddings.embed_query(text)
+    # result = embeddings.embed_documents([text])  #输入多段文本
+    print(result)</code></pre><p id="ue13327ac"><span></span></p><p id="u759a6b18"><span>结果如下:</span></p><pre id="XMJZQ"><code>[-0.009935250505805016, -0.012688636779785156, -0.010552388615906239, -0.019314397126436234, -0.0023803911171853542, 0.02883596159517765, -0.03125026077032089, 
+......
+-0.0027466050814837217, -0.0019344915635883808, 0.0004556482017505914, -0.02041303925216198]</code></pre><p id="u77ff0951"><span></span></p><h4 id="B8z3y"><span>二、Prompt</span></h4><p id="u8465236c"><span>Langchain提供了一些常用的prompt模板，主要用来简化用户的prompt的输入，如PromptTemplate、ZeroShotPrompt等。Prompt template通常与Chains一起使用，在chain调用大模型时，将prompt template进行格式化和文本替换，再传给大模型。</span></p><p id="u2bf741c3"><span></span></p><p id="u6e403c69"><span>PromptTemplate组件，在初始化需要指定template模板，以及变量，输出参数为模板的变量名和实际变量值的dict，输出为文本字符串。 测试代码如下:</span></p><pre id="qgHXh"><code>def test_prompt_template():
+    template = "我是{person}, 我想{do_something}"
+    prompt = PromptTemplate(template=template, input_variables=["person", "do_something"])
+    result = prompt.format_prompt(person="一名软件工程师", do_something="知道如何用c++实现小根堆")
+    print(result)
+</code></pre><p id="ufc492743"><span></span></p><p id="u277f0e0a"><span>返回结果如下:</span></p><pre id="uxhCY"><code>text='我是一名工程师, 我想知道如何用c++实现小根堆'</code></pre><p id="ud51d29eb"><br></p><h4 id="YuBkD"><span>三、Document Loaders/Splitter</span></h4><p id="u012ec681"><span>LangChain提供了大量的文档加载器，可以从这些文档中读取结构化或非结构化数据，包括json、csv、pdf、email、markdown、html等等。Document Loaders通常与text splitter、embeddings、和向量数据库一起使用，将结构或非结构化的内容向量化，然后存储到向量数据库中，以便后续进行内容的搜索。</span></p><p id="u86eb561d"><br></p><p id="u5c754c83"><span>LangChain也提供了文本分割器，主要是对比较长的文档内容、代码进行分割，分割的目的是为了解决大模型token限制的问题。常用的分割器包括CharacterTextSplitter、PythonCodeTextSplitter和TokenTextSplitter等，分别对普通文本、python代码以及文本按token分割的方式进行分割。</span></p><p id="u65f34191"><span></span></p><p id="u3cb9fc5c"><span>下边是一个加载pdf文档，然后按段落分割文本的例子:</span></p><pre id="SlMAx"><code>def test_document_loader_and_splitter():
+    # 加载pdf文档
+    pdf_loader = PyPDFLoader("H.264_Specification.pdf")
+    doc = pdf_loader.load()
+
+    # 对文档内容进行分割
+    text_splitter = CharacterTextSplitter(
+        separator="\n\n",
+        chunk_size=2000)
+    items = text_splitter.split_documents(doc)
+
+    for item in items:
+        print(item)</code></pre><p id="u783f292a"><br></p><h4 id="MLw9G"><span>四、VectorStores</span></h4><p id="u7fff1d9a"><span>vectorestore用来存储向量以及通过向量进行搜索，通常情况下可以将企业的文档、或知识库进行向量化然后存储到向量数据库，以便在后续提供的AI应用中通过向量数据库去搜索大模型未训练到的内容。</span></p><p id="ud046b53b"><span></span></p><p id="ud370b262"><span>下边是一个添加内容到向量数据库以及从向量数据库查询内容的例子，在添加内容到vectorestore, 或者从vectorstore查询内容时，默认会调用emebddings进行query的向量化。</span></p><pre id="L3enB"><code>def test_vector_store():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+
+    # 加载文档内容到向量数据库
+    text_loader = TextLoader('private_data.txt')
+    doc = text_loader.load()
+    text_splitter = CharacterTextSplitter(chunk_size=1000,
+                                          chunk_overlap=0)
+    content = text_splitter.split_documents(doc)
+
+    embeddings = OpenAIEmbeddings(openai_api_version="2020-11-07")
+    chroma_db = Chroma.from_documents(documents=content, embedding=embeddings)
+
+    # 添加内容到向量数据库
+    text = "今天还允许员工带家人来园区参观"
+    chroma_db.add_texts([text])
+
+    # 在向量数据库查询结果
+    results = chroma_db.similarity_search("今天园区有什么活动")
+    for result in results:
+        print(result)
+</code></pre><p id="u6dbacaa1"><br></p><h4 id="dPXVH"><span>五、Memories</span></h4><p id="uc1afc6b1"><span>Memories使大模型的调用具有上下文的记忆功能，比如在对话时，可以将对话历史传给大模型，这样可以让大模型对问题的理解和推理更加的准确，回答的问题也更加准确。</span></p><p id="u792ab27b"><span></span></p><p id="ua92a328a"><span>下边是一个通过ConversationBufferMemory记录会话上下文的例子:</span></p><pre id="IZ2kv"><code>def test_conversation_buffer_memory():
+    memory = ConversationBufferMemory()
+    memory.chat_memory.add_user_message("你好，我准备明天去杭州")
+    memory.chat_memory.add_ai_message("您好，我能帮到你什么吗?")
+    memory.chat_memory.add_user_message("请问明天的天气怎么样?")
+
+    result = memory.load_memory_variables({})
+    print(result)</code></pre><p id="u475533da"><br></p><p id="u13ef0e7f"><span>返回的结果如下:</span></p><pre id="g9pfc"><code>{'history': 'Human: 你好，我准备明天去杭州\nAI: 您好，我能帮到你什么吗?\nHuman: 请问明天的天气怎么样?'}</code></pre><p id="u5f646b36"><span></span></p><p id="uc9c8c5b9"><span>这样，AI应用在调用大模型时，可以将当前问题之前的对话记录传给大模型，大模型就知道当前用户询问的是"明天杭州的天气怎么样?"</span></p><p id="u7cf8f62d"><span></span></p><h4 id="AYfck"><span>六、Chains</span></h4><p id="u7ea229cb"><span>Chains在langchain中也是一类比较重要的组件，通常情况下用来通过组合prompt、LLM、Memory、VectoreStore等来处理预定义的任务流程。</span></p><p id="u96a86de8"><span></span></p><p id="u73067470"><span>LangChain提供了大量常用的Chains，如:</span></p><ul><li id="u9ce90e0c"><span>LLMChain, 与大模型交互的chain</span></li><li id="ucc616601"><span>ConversationChain, 与大模型交互，并具备上下文记忆功能</span></li><li id="u8defb093"><span>ConversationalRetrievalChain�, 通过大模型与向量数据库进行对话问答，类似于chatpdf的应用场景</span></li><li id="uded8d163"><span>OpenAPIChain, 调用三方API</span></li><li id="u16db95c9"><span>SimpleSequentialChain, 对多个chain的组合调用</span></li></ul><p id="u95af4c1b"><span></span></p><h5 id="xDxeP"><span>6.1 LLMChain</span></h5><p id="u20a828cc"><span>LLMChain在langchain中是比较常用的chain, 大部分的agent都是通过LLMChain来与大模型进行交互。</span></p><p id="u02d01c08"><span></span></p><p id="u1e305a2e"><span>LLMChain初始化时，需要llm大模型和prompt模板, 在调用时传入模板的变量名和变量值，代码样例如下:</span></p><pre id="w7uge"><code>def test_llm_chain():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+
+    template = "我是{person}, 我想{do_something}"
+    prompt = PromptTemplate(template=template, input_variables=["person", "do_something"])
+
+    llm_chain = LLMChain(llm=OpenAI(temperature=0), prompt=prompt, verbose=True)
+    out = llm_chain.predict(person="小学生", do_something="计算1+1等于多少")
+    print(out)
+</code></pre><p id="u595a32cc"><span>返回结果如下:</span></p><pre id="ZYdsF"><code>&gt; Entering new LLMChain chain...
+Prompt after formatting:
+我是小学生, 我想计算1+1等于多少
+
+&gt; Finished chain.
+？
+
+1+1等于2。</code></pre><p id="u5e9f882c"><span> </span></p><h5 id="cx3qI"><span>6.2 ConversationChain</span></h5><p id="u3ddb1922"><span>ConversationChain相对于LLMChain， 在与大模型交互时，具有上下文的记忆功能，也就是说，ConversantChain结合了之前提到的Memory组件，在将query发给大模型之前，会将之前的对话历史一起发给大模型，使大模型回答的结果更加准确。</span></p><p id="u96db0ab9"><span></span></p><p id="u63066f07"><span>下边是一个ConversationChain代码样例:</span></p><pre id="NbGtf"><code>def test_conversation_chain():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+
+    memory = ConversationBufferMemory()
+    conversant_chain = ConversationChain(memory=memory, llm=OpenAI(temperature=0),
+                                         verbose=True)
+
+    conversant_chain.run("我想明天去杭州")
+    out = conversant_chain.run("我想知道明天的天气如何?")
+
+    print(out)
+</code></pre><p id="u244c3796"><span></span></p><p id="uf161fca5"><span>返回结果如下:</span></p><pre id="uSCMK"><code>&gt; Entering new ConversationChain chain...
+Prompt after formatting:
+The following is a friendly conversation between a human and an AI. The AI is talkative and provides lots of specific details from its context. If the AI does not know the answer to a question, it truthfully says it does not know.
+
+Current conversation:
+
+Human: 我想明天去杭州
+AI:
+
+&gt; Finished chain.
+
+
+&gt; Entering new ConversationChain chain...
+Prompt after formatting:
+The following is a friendly conversation between a human and an AI. The AI is talkative and provides lots of specific details from its context. If the AI does not know the answer to a question, it truthfully says it does not know.
+
+Current conversation:
+Human: 我想明天去杭州
+AI:  杭州是一个很漂亮的城市，有很多古老的建筑和美丽的景色。你有什么特别的计划吗？
+Human: 我想知道明天的天气如何?
+AI:
+
+&gt; Finished chain.
+ 根据我的查询，明天杭州的天气将是晴朗的，最高温度将达到25摄氏度，最低温度将达到15摄氏度，风力较小。</code></pre><p id="u1f94cf97"><span></span></p><h5 id="GLnFU"><span>6.3 ConversationalRetrievalChain�</span></h5><p id="uba5ee807"><span>ConversationalRetrievalChain�, 通过大模型与向量数据库进行对话问答，类似于chatpdf的应用场景，LangChain提供的ChatVectorDBChain��具备的功能与之非常类似，只是输入的参数有细微的不同。</span></p><p id="ude3fd394"><span></span></p><p id="u79556728"><span>下边是一个通过大模型与本地文档机型问答的简单样例:</span></p><pre id="ykNEE"><code>def test_conversation_retrieval_chain():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "[凭证已移除]"
+
+    # 加载文档内容到向量数据库
+    text_loader = TextLoader('private_data.txt')
+    doc = text_loader.load()
+    text_splitter = CharacterTextSplitter(chunk_size=1000,
+                                          chunk_overlap=0)
+    content = text_splitter.split_documents(doc)
+
+    embeddings = OpenAIEmbeddings(openai_api_version="2020-11-07")
+    chroma_db = Chroma.from_documents(documents=content, embedding=embeddings)
+
+    # 基于文档的问答
+    memory = ConversationBufferMemory(memory_key="chat_history")
+    chat_vectordb_chain = ConversationalRetrievalChain.from_llm(OpenAI(temperature=0),
+                                                                memory=memory,
+                                                                retriever=chroma_db.as_retriever())
+    output = chat_vectordb_chain.run({"question": "请问今天有什么活动", "chat_history": []})
+    print(output)
+</code></pre><p id="u33821317"><br></p><p id="u780a43a8"><span>返回结果:</span></p><pre id="FObzW"><code>今天在园区举行了510阿里日活动。</code></pre><p id="u694e40f6"><br></p><h5 id="D0AVa"><span>6.4 OpenAPIEndpointChain</span></h5><p id="ufd168083"><span>有些时候，我们需要通过调用更加实时的API解决AI应用的具体场景问题，比如让AI应用制定出行计划，制定完出行计划可以通过调用携程、飞猪的API完成火车票、酒店的预定。这时候OpenAPIEndpointChain就可以排上用场，解决此类问题。</span></p><p id="ued26a922"><span></span></p><p id="u0fcd97ec"><span>在使用OpenAPIEndpointChain时，langchain提供了OpenAPISpec对OpenAPI URL、参数进行格式的定义，也就是说，在调用前，需要按照OpenAPISpec的格式提供OpenAPI相关信息。</span></p><p id="uc98cebd4"><span></span></p><p id="uc440883c"><span>下边是一个通过OpenAPI查询酒店的样例,  其中，openapi是mock的代码, OpenAPISpec定义格式如下:</span></p><pre id="s2NiN"><code>{
+  "openapi": "1.0.0",
+  "info": {
+    "version": "v0",
+    "title": "飞猪酒店查询API"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080/hotel"
+    }
+  ],
+  "tags": [
+    {
+      "name": "hotel-endpoint",
+      "description": "查询酒店信息endpoint."
+    }
+  ],
+  "paths": {
+    "/v0/hotels": {
+      "get": {
+        "tags": [
+          "hotel-endpoint"
+        ],
+        "summary": "查询酒店信息API",
+        "operationId": "hotelsUsingGET",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "description": "城市",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hotel_name",
+            "in": "query",
+            "description": "酒店名称",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询到酒店",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotelResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未查询到结果"
+          }
+        },
+        "deprecated": false
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Hotel": {
+        "type": "object",
+        "properties": {
+          "hotel_name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          }
+        },
+        "title": "Hotel"
+      },
+      "HotelResponse": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hotel"
+            }
+          }
+        },
+        "title": "HotelResponse"
+      }
+    }
+  }
+}</code></pre><p id="uc773b26c"><span></span></p><p id="uf595970a"><span>python代码样例如下:</span></p><pre id="MBfCl"><code>def test_openapi_endpoint_chain():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "[凭证已移除]"
+
+    spec = '{"openapi":"1.0.0","info":{"version":"v0","title":"飞猪酒店查询API"},"servers":[{"url":"http://127.0.0.1:8080/hotel"}],"tags":[{"name":"hotel-endpoint","description":"查询酒店信息endpoint."}],"paths":{"/v0/hotels":{"get":{"tags":["hotel-endpoint"],"summary":"查询酒店信息API","operationId":"hotelsUsingGET","parameters":[{"name":"city","in":"query","description":"城市","required":true,"schema":{"type":"string"}},{"name":"hotel_name","in":"query","description":"酒店名称","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"查询到酒店","content":{"application/json":{"schema":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/Hotel"}}},"title":"HotelResponse"}}}}'
+    openapi_spec = OpenAPISpec.from_text(spec)
+
+    op = APIOperation.from_openapi_spec(spec=openapi_spec, path="/v0/hotels", method="get")
+    chain = OpenAPIEndpointChain.from_api_operation(operation=op,
+                                                    llm=OpenAI(temperature=0),
+                                                    verbose=True)
+    chain.run("帮我查一下杭州的酒店价格")</code></pre><p id="u17e992b0"><br></p><p id="uf9aa0648"><span>执行过程和结果:</span></p><pre id="PAGV7"><code>&gt; Entering new OpenAPIEndpointChain chain...
+
+
+&gt; Entering new APIRequesterChain chain...
+Prompt after formatting:
+You are a helpful AI Assistant. Please provide JSON arguments to agentFunc() based on the user's instructions.
+
+API_SCHEMA: ```typescript
+/* 查询酒店信息API */
+type hotelsUsingGET = (_: {
+/* 城市 */
+		city: string,
+/* 酒店名称 */
+		hotel_name?: string,
+}) =&gt; any;
+```
+
+USER_INSTRUCTIONS: "帮我查一下杭州的酒店价格"
+
+Your arguments must be plain json provided in a markdown block:
+
+ARGS: ```json
+{valid json conforming to API_SCHEMA}
+```
+
+Example
+-----
+
+ARGS: ```json
+{"foo": "bar", "baz": {"qux": "quux"}}
+```
+
+The block must be no more than 1 line long, and all arguments must be valid JSON. All string arguments must be wrapped in double quotes.
+You MUST strictly comply to the types indicated by the provided schema, including all required args.
+
+If you don't have sufficient information to call the function due to things like requiring specific uuid's, you can reply with the following message:
+
+Message: ```text
+Concise response requesting the additional information that would make calling the function successful.
+```
+
+Begin
+-----
+ARGS:
+
+
+&gt; Finished chain.
+{"city": "Hangzhou", "hotel_name": ""}
+[{"hotel_name":"希尔顿","price":500.0},{"hotel_name":"万豪","price":600.0}]
+
+
+&gt; Entering new APIResponderChain chain...
+Prompt after formatting:
+You are a helpful AI assistant trained to answer user queries from API responses.
+You attempted to call an API, which resulted in:
+API_RESPONSE: [{"hotel_name":"希尔顿","price":500.0},{"hotel_name":"万豪","price":600.0}]
+
+USER_COMMENT: "帮我查一下杭州的酒店价格"
+
+
+If the API_RESPONSE can answer the USER_COMMENT respond with the following markdown json block:
+Response: ```json
+{"response": "Human-understandable synthesis of the API_RESPONSE"}
+```
+
+Otherwise respond with the following markdown json block:
+Response Error: ```json
+{"response": "What you did and a concise statement of the resulting error. If it can be easily fixed, provide a suggestion."}
+```
+
+You MUST respond as a markdown json code block. The person you are responding to CANNOT see the API_RESPONSE, so if there is any relevant information there you must include it in your response.
+
+Begin:
+---
+
+
+&gt; Finished chain.
+The API response shows that the price of a hotel in Hangzhou is between 500.0 and 600.0.
+
+&gt; Finished chain.</code></pre><p id="u4f100780"><span></span></p><h5 id="NM44a"><span>6.5 SimpleSequentialChain</span></h5><p id="u345695e0"><span>SimpleSequentialChain可以将多个chain顺序串联起来执行，前一个chain的输出作为后一个chain的输入。</span></p><p id="u31db0485"><span></span></p><p id="u3de2d362"><span>比如我们让大模型从携程和飞猪查询杭州的酒店，然后按价格低的、离亚运会场馆近的预定，代码实现如下:</span></p><pre id="DHJyu"><code>def test_simple_sequential_chain():
+    spec = '{"openapi":"1.0.0","info":{"version":"v0","title":"飞猪酒店查询API"},"servers":[{"url":"http://127.0.0.1:8080/hotel"}],"tags":[{"name":"hotel-endpoint","description":"查询酒店信息endpoint."}],"paths":{"/v0/hotels":{"get":{"tags":["hotel-endpoint"],"summary":"查询酒店信息API","operationId":"hotelsUsingGET","parameters":[{"name":"city","in":"query","description":"城市","required":true,"schema":{"type":"string"}},{"name":"hotel_name","in":"query","description":"酒店名称","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"查询到酒店","content":{"application/json":{"schema":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/Hotel"}}},"title":"HotelResponse"}}}}'
+    openapi_spec = OpenAPISpec.from_text(spec)
+
+    op = APIOperation.from_openapi_spec(spec=openapi_spec, path="/v0/hotels", method="get")
+    chain = OpenAPIEndpointChain.from_api_operation(operation=op,
+                                                    llm=OpenAI(temperature=0),
+                                                    verbose=True)
+
+    spec2 = '{"openapi":"1.0.0","info":{"version":"v0","title":"携程酒店查询API"},"servers":[{"url":"http://127.0.0.1:8081/hotel"}],"tags":[{"name":"hotel-endpoint","description":"查询酒店信息endpoint."}],"paths":{"/v0/hotels":{"get":{"tags":["hotel-endpoint"],"summary":"查询酒店信息API","operationId":"hotelsUsingGET","parameters":[{"name":"city","in":"query","description":"城市","required":true,"schema":{"type":"string"}},{"name":"hotel_name","in":"query","description":"酒店名称","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"查询到酒店","content":{"application/json":{"schema":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/HotelResponse"}}}},"404":{"description":"未查询到结果"}},"deprecated":false}}},"components":{"schemas":{"Hotel":{"type":"object","properties":{"hotelName":{"type":"string","description":"酒店名称"},"price":{"type":"float","description":"酒店价格"}},"title":"Hotel"},"HotelResponse":{"type":"object","properties":{"products":{"type":"array","items":{"ref":"#/components/schemas/Hotel"}}},"title":"HotelResponse"}}}}'
+    openapi_spec2 = OpenAPISpec.from_text(spec2)
+
+    op2 = APIOperation.from_openapi_spec(spec=openapi_spec2, path="/v0/hotels", method="get")
+    chain2 = OpenAPIEndpointChain.from_api_operation(operation=op2,
+                                                     llm=OpenAI(temperature=0),
+                                                     verbose=True)
+
+    all_chain = SimpleSequentialChain(chains=[chain, chain2], verbose=True)
+
+    output = all_chain.run("帮我查一下杭州的酒店价格, 按价格低的，在亚运会场馆附近的酒店预定")
+    print(output)</code></pre><p id="uec3ffa3b"><span></span></p><h4 id="lrPZ3"><span>七、Agents/Toolkits</span></h4><p id="ud6a75e60"><span>相比之前提到的chains，LangChain的Agent通常用在调用链和流程不确定的情况下，通过大模型的推理能力, 利用CoT的方式对问题分解，决定调用什么样的工具处理当前问题，循环往复，直到最终解决问题。</span></p><p id="u1f03bf58"><span></span></p><p id="ueee2c386"><span>Tookkit通常配合agent一起使用，处理某个具体任务时，对多个工具的组合，那么就可以使用toolkit，比如OpenAPIToolkit�，需要先进行json处理，然后再调用http请求。</span></p><p id="u5d50c355"><br></p><p id="u6e08eadf"><span>Langchain提供了系列默认的agents, 包括CSV Agent、Conversantional Agent、VectorStoreAgent和ZeroShotAgent等。</span></p><p id="u5d3daef9"><span></span></p><h5 id="NhDph"><span>1.1 CVS Agent</span></h5><p id="uc3410850"><span>CVS Agent通过agent与cvs文件交互，比如从cvs文件中数据统计等。</span></p><p id="ua641792c"><span></span></p><p id="u99235136"><span>下边例子是从csv文件统计2021到2022年的人口出生增长率:</span></p><p id="u45f52f65"><span>test.csv内容如下:</span></p><pre id="JP4eT"><code>年份,人口出生数量
+2018年,1523万
+2019年,1465万
+2020年,1202万
+2021年,1062万
+2022年,956万</code></pre><p id="ue122e852"><span></span></p><p id="uc7b80a0f"><span>通过csv agent统计csv数据的代码如下:</span></p><pre id="EF2ae"><code>    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+    llm = OpenAI(temperature=0, verbose=True)
+    agent = create_csv_agent(llm=llm, path='test.csv', verbose=True)
+    agent.run("统计2021年到2022年的人口出生增长率")    </code></pre><p id="uc30167e9"><br></p><p id="u7ebfe58e"><span>与大模型交互的执行过程与结果:</span></p><pre id="dfULj"><code>&gt; Entering new AgentExecutor chain...
+Thought: I need to calculate the difference between the two years
+Action: python_repl_ast
+Action Input: df[df['年份'] == '2022年']['人口出生数量'].values[0] - df[df['年份'] == '2021年']['人口出生数量'].values[0]
+Observation: unsupported operand type(s) for -: 'str' and 'str'
+
+Thought: I need to convert the values to integers
+Action: python_repl_ast
+Action Input: int(df[df['年份'] == '2022年']['人口出生数量'].values[0]) - int(df[df['年份'] == '2021年']['人口出生数量'].values[0])
+Observation: invalid literal for int() with base 10: '956万'
+
+Thought: I need to remove the '万'
+Action: python_repl_ast
+Action Input: int(df[df['年份'] == '2022年']['人口出生数量'].values[0].replace('万', '')) - int(df[df['年份'] == '2021年']['人口出生数量'].values[0].replace('万', ''))
+Observation: -106
+
+Thought: I need to calculate the percentage
+Action: python_repl_ast
+Action Input: (int(df[df['年份'] == '2022年']['人口出生数量'].values[0].replace('万', '')) - int(df[df['年份'] == '2021年']['人口出生数量'].values[0].replace('万', ''))) / int(df[df['年份'] == '2021年']['人口出生数量'].values[0].replace('万', ''))
+Observation: -0.09981167608286252
+
+Thought: I now know the final answer
+Final Answer: 2021年到2022年的人口出生增长率为-9.98%
+
+&gt; Finished chain.</code></pre><p id="u0f7fff22"><span>可以看到，通过不停的进行任务分解，通过PythonAstREPLTool�工具计算出结果，在处理的过程中，发现数据中有汉字单位“万”，没法进行数学运算，智能的去掉了万，并进行减法和除法操作，得到最终结果。</span></p><p id="u4ac25a5f"><span></span></p><h5 id="B6nUj"><span>1.2 Conversation Agent</span></h5><p id="uf1edcf1a"><span>Conversant Agent通常用来与大模型进行多次交互，在交互的过程中，可以保存对话上下文，让大模型具备通过上下文具备对当前问题的推理能力，同时，也可以对其中的问题采用其他工具进行处理，比如通过google搜索答案，调用openapi等。</span></p><p id="u1ee20c94"><span></span></p><p id="uc6643de7"><span>下面是一个6岁小孩问AI，"日食是如何形成的?"的例子, 同时通过google搜索去查询结果，conversant_agent的代码如下:</span></p><pre id="tOgIK"><code>def test_conversation_agent():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+    llm = OpenAI(temperature=0)
+
+    os.environ["GOOGLE_CSE_ID"] = "e28c2406f8d724cf2"
+    os.environ["GOOGLE_API_KEY"] = "******"
+    tools = load_tools(["google-search"], k=1)
+
+    memory = ConversationBufferMemory(memory_key="chat_history")
+    conversant_chain = initialize_agent(memory=memory, tools=tools, llm=llm,
+                                        agent=AgentType.CONVERSATIONAL_REACT_DESCRIPTION, verbose=True)
+    conversant_chain.run("我是一个6岁的小孩")
+    conversant_chain.run("我想知道日食是如何形成的")</code></pre><p id="u8b4fe750"><span></span></p><p id="u531d0871"><span>大模型交互过程与执行结果如下:</span></p><pre id="Lo47T"><code>&gt; Entering new AgentExecutor chain...
+
+Thought: Do I need to use a tool? No
+AI: 嗨，6岁的小孩！你有什么想要问的吗？
+
+&gt; Finished chain.
+
+
+&gt; Entering new AgentExecutor chain...
+Thought: Do I need to use a tool? Yes
+Action: Google Search
+Action Input: How is a solar eclipse formed
+Observation: May 3, 2017 ... When this happens, the Moon blocks the light of the Sun from reaching Earth. This causes an eclipse of the Sun, or a solar eclipse. During a ... Solar eclipses occur when the Sun, the Moon, and Earth line up, either fully or partially. Depending on how they align, eclipses provide a unique, exciting view ... Feb 20, 2023 ... A solar eclipse occurs when the moon is positioned between Earth and the sun and casts a shadow over Earth. Solar eclipses only occur during a ... Solar Eclipses Happen when the moon moves between Earth and the sun. You might think that this should happen every month ...
+Thought: Do I need to use a tool? No
+AI: 日食是由月球位于太阳和地球之间，投下月球阴影到地球上而形成的。当月球、太阳和地球排列正确时，就会发生日食。日食只会在新月时发生，因为月球的轨道会不断变化，所以每个月都不会发生日食。
+
+&gt; Finished chain.
+</code></pre><p id="u609064c2"><span></span></p><h5 id="YMTHP"><span>1.3 VectorStoreAgent</span></h5><p id="uaed01e1e"><span>VectoreStore Agent是用来将从向量数据库通过向量检索内容。</span></p><p id="u7b4fca55"><br></p><p id="u514817ad"><span>下面是一个从向量数据库检索私有数据的例子:</span></p><pre id="Y5QAo"><code>def test_vector_store_agent():
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+
+    # 加载文档内容到向量数据库
+    text_loader = TextLoader('private_data.txt')
+    doc = text_loader.load()
+    text_splitter = CharacterTextSplitter(chunk_size=1000,
+                                          chunk_overlap=0)
+    content = text_splitter.split_documents(doc)
+
+    embeddings = OpenAIEmbeddings(openai_api_version="2020-11-07")
+    chroma_db = Chroma.from_documents(documents=content, embedding=embeddings)
+
+    # 在向量数据库查询结果
+    vector_store = VectorStoreInfo(name="private_data",
+                                   description="private data",
+                                   vectorstore=chroma_db)
+    vector_store_toolkit = VectorStoreToolkit(vectorstore_info=vector_store)
+
+    llm = OpenAI(temperature=0.9)
+    agent = create_vectorstore_agent(llm=llm,
+                                     toolkit=vector_store_toolkit,
+                                     verbose=True)
+    agent.run("今天园区有什么活动")</code></pre><p id="u0a549e6a"><span></span></p><p id="uba132741"><span>private_data.txt内容如下:</span></p><pre id="ekHPm"><code>今天是5月10日, 在园区举行了510阿里日活动</code></pre><p id="uf49c5cd0"><span></span></p><p id="ufcee51b8"><span>执行结果:</span></p><pre id="BZH1n"><code>&gt; Entering new AgentExecutor chain...
+ I need to search for private data related to today's events
+Action: private_data 
+Action Input: today's events
+Observation:  Today is May 10th and there is an event in the park called "510 Ali Day".
+Thought: I have the answer I need
+Final Answer: 今天园区有 "510 Ali Day" 活动
+
+&gt; Finished chain.</code></pre><p id="u6872fb05"><span></span></p><h5 id="ERrcV"><span>1.4 ZeroShotAgent</span></h5><p id="u6f4ab200"><span>ZeroShot Agent是一种基于</span><span>MRKL链的实现，类似于CoT的思想，在没有特定任务训练样本的情况下，让模型完成复杂任务。</span></p><p id="uf01c2f55"><span></span></p><p id="uf15d145a"><span>比如下边例子，通过google search和shell工具，来借助大模型安装langchain。</span></p><pre id="rHZIT"><code>    os.environ["GOOGLE_CSE_ID"] = "e28c2406f8d724cf2"
+    os.environ["GOOGLE_API_KEY"] = "******"
+    google_search = GoogleSearchAPIWrapper()
+    tools = [
+        Tool(
+            name="Google Search",
+            func=google_search.run,
+            description="Google Search Tool"
+        ),
+        Tool(
+            name="Shell",
+            func=ShellTool.run,
+            description="Shell Tool"
+        )]
+    
+    os.environ["OPENAI_API_BASE"] = "https://openai.chatgpt123.info/v1"
+    os.environ["OPENAI_API_KEY"] = "******"
+    llm = OpenAI(temperature=0, verbose=True)
+
+    agent_chain = initialize_agent(tools=tools, llm=llm, agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION, verbose=True)
+    agent_chain.run("帮我安装一下langchain")</code></pre><p id="u71e8255e"><br></p><h4 id="jIlJo"><span>八、Tools/Utilities</span></h4><h5 id="IJlRU"><span>8.1 Tools</span></h5><p id="ue44c2bda"><span>在langchian中，Tools是具体执行任务处理的工具，包括执行shell/python脚本、调用搜索引擎、调用三方API等。Tools通常在agent中配合大模型一起使用，根据大模型的推理结果，调用工具进行具体任务的处理。</span></p><p id="u4cb2c80a"><span></span></p><h6 id="L7Mes"><span>8.1.1 Google Search</span></h6><p id="u1bb307c5"><span>Google Search Tool主要用来通过google搜索引擎搜索结果。</span></p><p id="ud661616b"><span></span></p><p id="u8d9461c1"><span>下边是通过google search tool查询"今天亚运会在哪一天举行?"的例子:</span></p><pre id="Odmnf"><code>def test_google_search_tool() -&gt; None:
+    os.environ["GOOGLE_CSE_ID"] = "e28c2406f8d724cf2"
+    os.environ["GOOGLE_API_KEY"] = "******"
+
+    tools = load_tools(["google-search"], k=1)
+    tool = tools[0]
+
+    res = tool.run("今年亚运会在哪一天举行?")
+    print(res)</code></pre><p id="ue9bc63be"><span></span></p><p id="u72a42b1d"><span>执行结果:</span></p><pre id="fkJgD"><code>本周五，亚洲奥林匹克理事会（亚奥理事会）官网发文宣布：经过和中国奥委会以及杭州亚运会组委会的详细协商，原本定于今年9 ... Jul 22, 2022 ... 此前，杭州2022年第19届亚运会组委会于5月6日发布公告，亚奥理事会执委会在与有关各方协商研究后决定，原定于今年9月10日至25日举行的杭州2022年第19届 ... Jul 19, 2022 ... 今年5月，由于疫情原因，亚奥理事会和杭州亚运组委会作出了2022年杭州亚运会延期的决定。 1 分钟 编辑： Ali Asgar Nalwala更新时间2022 ... 2023年4月25日起，为期三天的杭州亚运会代表团团长大会在杭州举行，来自亚洲45个国家和地区的奥委会代表参会。 Mar 14, 2022 ... 在时隔12年，国际象棋将重返亚运舞台。今年9月在杭州举行的第19届亚运会上，国际象棋项目将产生4枚金牌。上周，国家体育总局棋牌中心公布了第19届亚运 ... Apr 10, 2023 ... 联合教育部门积极实施青少年体育“春苗工...</code></pre><p id="u1753c6a1"><span></span></p><h6 id="nzdlY"><span>8.1.2 Python AST REPL Tool</span></h6><p id="ua5673a0c"><span>通过python解释器进行一段python代码的业务逻辑处理或者计算</span></p><p id="ua78ad9e7"><span></span></p><p id="uefc02370"><span>下边通过python解析器进行内容替换的操作:</span></p><pre id="gK0zX"><code>def test_python_ast_repl_tool():
+    python_ast_repl = PythonAstREPLTool()
+    ast_repl_tool = Tool(name="python_ast_repl",
+                         description="execute python commands",
+                         func=python_ast_repl.run)
+
+    ast_repl_tool.run("str='1000万'\nstr=str.replace('万','')\nprint(str)")</code></pre><p id="u7954fbe9"><br></p><p id="ub36a4d66"><span>执行结果:</span></p><pre id="lqr8L"><code>1000</code></pre><p id="ub3c93c88"><br></p><h5 id="eKEFH"><span>8.2 Utilities</span></h5><p id="u20371232"><span>Utilities通常是一些工具原始封装，比如BingSearchAPIWrappter、GoogleSearchAPIWrapper、SqlDatabase等, 这些utilities没用办法直接在agent使用，需要通过Tools的做一层封装才能在Agent中使用。</span></p></div></div>

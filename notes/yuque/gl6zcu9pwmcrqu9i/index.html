@@ -1,0 +1,11 @@
+---
+layout: page
+comments: false
+share: false
+title: "Reasoning with Language Model is Planning with World Model"
+permalink: /notes/yuque/gl6zcu9pwmcrqu9i/
+---
+
+<p><a href="/notes/yuque/">← 语雀笔记目录</a></p>
+<p><small>原笔记日期：2024-12-09</small></p>
+<div><div><p id="u64746213"><a href="https://arxiv.org/pdf/2305.14992"><span>https://arxiv.org/pdf/2305.14992</span></a></p><p id="u54bbd0bd"><span>目前的大模型内部缺少一种world model来预测world的状态，以及模拟动作的长期结果。文章提出一种新的规划框架Reasoning via Planning(RAP)，用LLM作为世界模型和推理agent，利用MCTS算法探寻大量的推理空间。</span></p><p id="u9e1770f9"><img id="ud10f4d48" src="/assets/yuque/c562e49f6ea8d841e7409258.png" loading="lazy" alt="原笔记插图"></p><p id="ubd3f35fd"><span>World Model</span></p><p id="uce0518dd"><span>根据不同的任务去定义"状态"和"动作"。有了状态和动作的定义，"推理"可以被表示为一个马氏决策链。</span></p><p id="u4768eee2"><span>agent： a_t ∼ p(a|s_t , c),   c是prompt</span></p><p id="ub938a8d5"><span>world： p(st+1|st , at , c′ )  </span></p><p id="u5b63a81a"><span></span></p><p id="ud78ac24d"><span>Reward </span></p><p id="ud2088655"><span> rt = r(st , at) ∈ R.  </span></p><p id="ucda2c003"><span>例如：</span></p><p id="ub2e07b42"><span>likelihood of the action：用动作的log prob表示reward，理由是prob表示了在特定情境下大模型的偏好程度</span></p><p id="u1627fe44"><span>Confidence of the state： </span><span>状态预测在某些问题中是非平凡的，例如，在数学推理中（图2，中间），给定一个动作（即，一个子问题），世界模型通过回答子问题来预测下一个状态。我们将状态的置信度（在这种情况下，即答案）作为奖励。具体来说，我们从世界模型中抽取多个样本答案，并使用出现最频繁的答案的比例作为置信度。更高的置信度表明状态预测更符合LLM的世界知识（Hao等人，2023b），这通常会导致更可靠的推理步骤。</span></p><p id="u272fd699"><img width="1276" id="u0825f470" src="/assets/yuque/9e5569e25827f67b8770c87c.png" loading="lazy" alt="原笔记插图"></p><p id="u9b696b6e"><span>MCTS算法</span></p><p id="ue3cfaa5d"><img id="u18fdb9a3" src="/assets/yuque/bb044be6e23eb56e2cddd6a0.png" loading="lazy" alt="原笔记插图"></p><p id="u7a699834"><span>在每轮的迭代中，先根据uct选择叶子节点，在进行expand和simulate。区别于常规的simulate，该算法中的simulate会调用expand，这就导致simulate也会使得树的深度进行扩展，而常规的simulate的不会影响树的结构。</span></p><p id="u70409eb5"><img width="520" id="u6645391a" src="/assets/yuque/49bc7bf5be55b1b3d84a3f69.png" loading="lazy" alt="原笔记插图"></p><p id="ue9d44bd2"><img id="u1f2f3cad" src="/assets/yuque/92e5188646524275ae075c9f.png" loading="lazy" alt="原笔记插图"></p><p id="uecc20048"><img id="uf0da60c1" src="/assets/yuque/b37559ed2fd69ea41d156b06.png" loading="lazy" alt="原笔记插图"></p><p id="uf48a8eb4"><span>针对数学问题，rap还设计了 Aggregation  模块</span></p></div></div>
