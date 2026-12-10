@@ -1,0 +1,87 @@
+---
+export interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+{
+  filtered.length >= 2 && (
+    <>
+      <details class="toc-mobile" data-pagefind-ignore>
+        <summary>目录（{filtered.length}）</summary>
+        <ul class="toc-list">
+          {filtered.map((h) => (
+            <li class:list={['toc-item', `depth-${h.depth}`]}>
+              <a class="toc-link" href={`#${h.slug}`}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <aside class="toc-desktop" aria-label="文章目录" data-pagefind-ignore>
+        <p class="toc-heading">On this page</p>
+        <ul class="toc-list">
+          {filtered.map((h) => (
+            <li class:list={['toc-item', `depth-${h.depth}`]}>
+              <a class="toc-link" href={`#${h.slug}`} data-toc-slug={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </>
+  )
+}
+
+<script is:inline>
+  (() => {
+    const links = Array.from(document.querySelectorAll('.toc-desktop [data-toc-slug]'));
+    if (!links.length) return;
+
+    const map = new Map();
+    const targets = [];
+    for (const link of links) {
+      const slug = link.getAttribute('data-toc-slug');
+      if (!slug) continue;
+      const el = document.getElementById(slug);
+      if (el) {
+        map.set(slug, link);
+        targets.push(el);
+      }
+    }
+    if (!targets.length) return;
+
+    const setActive = (slug) => {
+      links.forEach((l) => l.classList.remove('is-active'));
+      const active = map.get(slug);
+      if (active) active.classList.add('is-active');
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-72px 0px -68% 0px', threshold: 0 }
+    );
+
+    targets.forEach((t) => observer.observe(t));
+    setActive(targets[0].id);
+  })();
+</script>

@@ -1,0 +1,161 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchModal from '../components/SearchModal.astro';
+import { SITE } from '../data/site';
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  readingMode?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  readingMode = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/feed.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('theme');
+          if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class:list={[{ 'is-reading': readingMode }]}>
+    <Header />
+    <main class="page-main">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+    <Footer />
+    <SearchModal />
+
+    <script is:inline>
+      (() => {
+        // Sync dual-theme diagram images (.light.png / .dark.png) with manual theme toggle
+        const syncThemeDiagrams = () => {
+          const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          document.querySelectorAll('.prose picture').forEach((pic) => {
+            const img = pic.querySelector('img');
+            if (!img) return;
+            const src = img.getAttribute('src') || '';
+            if (!src.includes('.light.') && !src.includes('.dark.')) return;
+            pic.querySelectorAll('source').forEach((s) => s.remove());
+            const nextSrc = isDark
+              ? src.replace('.light.', '.dark.')
+              : src.replace('.dark.', '.light.');
+            if (nextSrc !== src) img.setAttribute('src', nextSrc);
+          });
+        };
+        syncThemeDiagrams();
+
+        // Theme toggle
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        themeBtn?.addEventListener('click', () => {
+          const root = document.documentElement;
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          if (next === 'dark') {
+            root.setAttribute('data-theme', 'dark');
+          } else {
+            root.removeAttribute('data-theme');
+          }
+          syncThemeDiagrams();
+          try {
+            localStorage.setItem('theme', next);
+          } catch {}
+        });
+
+        // Code block copy button
+        const blocks = document.querySelectorAll('.prose pre');
+        blocks.forEach((pre) => {
+          if (pre.parentElement?.classList.contains('code-wrapper')) return;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-wrapper';
+          pre.parentNode?.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-code-btn';
+          btn.textContent = 'Copy';
+          btn.setAttribute('aria-label', '复制代码');
+          btn.addEventListener('click', async () => {
+            const text = pre.innerText || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(text);
+              btn.textContent = 'Copied';
+              btn.classList.add('is-copied');
+              setTimeout(() => {
+                btn.textContent = 'Copy';
+                btn.classList.remove('is-copied');
+              }, 1600);
+            } catch {
+              btn.textContent = 'Failed';
+            }
+          });
+          wrapper.appendChild(btn);
+        });
+
+        // Gracefully handle missing legacy images
+        document.querySelectorAll('.prose img').forEach((img) => {
+          const replaceIfBroken = () => {
+            if (img.dataset.handledBroken) return;
+            img.dataset.handledBroken = '1';
+            const box = document.createElement('div');
+            box.className = 'missing-img-placeholder';
+            const label = img.getAttribute('alt') || img.getAttribute('src')?.split('/').pop() || 'image';
+            box.textContent = `原图未归档 (${label})`;
+            img.replaceWith(box);
+          };
+          img.addEventListener('error', replaceIfBroken);
+          if (img.complete && img.naturalWidth === 0) {
+            replaceIfBroken();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

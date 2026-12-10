@@ -1,0 +1,19 @@
+# Build outputs
+dist/
+.astro/
+
+# Auto-synced external repo docs (single source of truth in source repos)
+src/content/synced/
+
+# Dependencies
+node_modules/
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Logs & env
+*.log
+.env
+.env.*

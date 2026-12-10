@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllSeries } from '../../utils/allNotes';
+
+export async function getStaticPaths() {
+  const allSeries = await getAllSeries();
+  return allSeries.map((series) => ({
+    params: { slug: series.slug },
+    props: { series },
+  }));
+}
+
+const { series } = Astro.props;
+---
+
+<BaseLayout title={series.name} description={series.description}>
+  <a href="/series/" class="article-back" data-pagefind-ignore>← 全部专题</a>
+
+  <header class="archive-header" data-pagefind-ignore>
+    <h1 class="archive-title">{series.name}</h1>
+    <p class="archive-subtitle" style="margin-bottom: 12px;">
+      {series.description}
+    </p>
+    <div class="article-meta">
+      <span>共 {series.notes.length} 篇</span>
+      <span class="meta-sep">·</span>
+      <span>总计约 {series.totalMinutes} 分钟</span>
+      {series.sourceUrl && (
+        <>
+          <span class="meta-sep">·</span>
+          <a
+            href={series.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style="color: var(--accent);"
+          >
+            源仓库 ({series.sourceRepo}) ↗
+          </a>
+        </>
+      )}
+    </div>
+  </header>
+
+  <div class="article-cards" data-pagefind-ignore>
+    {
+      series.notes.map((note, idx) => (
+        <a href={`/notes/${note.id}/`} class="article-card">
+          <div style="display: flex; align-items: baseline; gap: 10px;">
+            <span class="series-order-num">{String(idx + 1).padStart(2, '0')}</span>
+            <div style="flex: 1; min-width: 0;">
+              <h2 class="article-card-title">{note.title}</h2>
+              {note.description && (
+                <p class="article-card-desc">{note.description}</p>
+              )}
+              <div class="article-card-meta">
+                {note.date && <time datetime={note.date}>{note.date}</time>}
+                <span class="meta-sep">·</span>
+                <span>约 {note.words} 字</span>
+                <span class="meta-sep">·</span>
+                <span>{note.readingLabel}</span>
+              </div>
+            </div>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>

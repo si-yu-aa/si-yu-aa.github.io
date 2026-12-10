@@ -1,0 +1,167 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Toc from '../../components/Toc.astro';
+import { getAllNotes, getAllSeries, type UnifiedNote } from '../../utils/allNotes';
+
+export async function getStaticPaths() {
+  const allNotes = await getAllNotes();
+  const visibleNotes = allNotes.filter((n) => !n.hiddenFromIndex);
+  const allSeries = await getAllSeries();
+
+  return allNotes.map((note) => {
+    let prev: UnifiedNote | null = null;
+    let next: UnifiedNote | null = null;
+    let seriesTotal = 0;
+    let seriesIndex = 0;
+
+    if (note.series) {
+      const group = allSeries.find((s) => s.name === note.series);
+      if (group) {
+        seriesTotal = group.notes.length;
+        const idx = group.notes.findIndex((n) => n.id === note.id);
+        if (idx !== -1) {
+          seriesIndex = idx + 1;
+          prev = idx > 0 ? group.notes[idx - 1] : null;
+          next = idx < group.notes.length - 1 ? group.notes[idx + 1] : null;
+        }
+      }
+    } else {
+      const idx = visibleNotes.findIndex((n) => n.id === note.id);
+      if (idx !== -1) {
+        prev = idx > 0 ? visibleNotes[idx - 1] : null;
+        next = idx < visibleNotes.length - 1 ? visibleNotes[idx + 1] : null;
+      }
+    }
+
+    return {
+      params: { id: note.id },
+      props: { note, prev, next, seriesIndex, seriesTotal },
+    };
+  });
+}
+
+const { note, prev, next, seriesIndex, seriesTotal } = Astro.props;
+
+let MdContent: any = null;
+let headings = note.htmlHeadings || [];
+
+if (note.kind === 'md' && note.mdEntry) {
+  const rendered = await render(note.mdEntry);
+  MdContent = rendered.Content;
+  headings = rendered.headings;
+}
+---
+
+<BaseLayout
+  title={note.title}
+  description={note.description || note.title}
+  ogType="article"
+  readingMode={true}
+>
+  <article class="article-shell" data-pagefind-body>
+    <a
+      href={note.seriesSlug ? `/series/${note.seriesSlug}/` : '/notes/'}
+      class="article-back"
+      data-pagefind-ignore
+    >
+      {note.series ? `← 返回专题：${note.series}` : '← 返回笔记'}
+    </a>
+
+    <header class="article-header">
+      {
+        note.series && note.seriesSlug && (
+          <div class="series-banner" data-pagefind-ignore>
+            <span>专题</span>
+            <a href={`/series/${note.seriesSlug}/`}>{note.series}</a>
+            {seriesTotal > 0 && (
+              <>
+                <span class="meta-sep">·</span>
+                <span>第 {seriesIndex} / {seriesTotal} 篇</span>
+              </>
+            )}
+          </div>
+        )
+      }
+
+      <h1 class="article-title" data-pagefind-meta="title">{note.title}</h1>
+      {note.description && note.kind === 'md' && (
+        <p class="article-desc">{note.description}</p>
+      )}
+
+      <div class="article-meta" data-pagefind-ignore>
+        <span>{note.category}</span>
+        {note.date && (
+          <>
+            <span class="meta-sep">·</span>
+            <time datetime={note.date}>{note.date}</time>
+          </>
+        )}
+        {note.updatedDate && note.updatedDate !== note.date && (
+          <>
+            <span class="meta-sep">·</span>
+            <span>更新于 {note.updatedDate}</span>
+          </>
+        )}
+        <span class="meta-sep">·</span>
+        <span>约 {note.words} 字</span>
+        <span class="meta-sep">·</span>
+        <span>阅读约 {note.readingLabel}</span>
+        {note.sourceUrl && (
+          <>
+            <span class="meta-sep">·</span>
+            <a
+              href={note.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--accent);"
+            >
+              源文件 ({note.sourceRepo}) ↗
+            </a>
+          </>
+        )}
+      </div>
+
+      {
+        note.tags.length > 0 && (
+          <div class="article-tags" data-pagefind-ignore>
+            {note.tags.map((tag) => (
+              <a href={`/tags/${encodeURIComponent(tag)}/`} class="article-tag-link">
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    <Toc headings={headings} />
+
+    <div class="prose">
+      {MdContent ? <MdContent /> : <Fragment set:html={note.htmlBody} />}
+    </div>
+
+    <nav class="article-pager" aria-label="相邻笔记" data-pagefind-ignore>
+      {
+        prev ? (
+          <a href={`/notes/${prev.id}/`} class="pager-link">
+            <span class="pager-dir">{note.series ? '← 上一篇' : '← 较新'}</span>
+            <span class="pager-title">{prev.title}</span>
+          </a>
+        ) : (
+          <div />
+        )
+      }
+      {
+        next ? (
+          <a href={`/notes/${next.id}/`} class="pager-link is-next">
+            <span class="pager-dir">{note.series ? '下一篇 →' : '较早 →'}</span>
+            <span class="pager-title">{next.title}</span>
+          </a>
+        ) : (
+          <div />
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>

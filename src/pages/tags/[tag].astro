@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getVisibleNotes, type UnifiedNote } from '../../utils/allNotes';
+
+export async function getStaticPaths() {
+  const notes = await getVisibleNotes();
+  const tagMap = new Map<string, UnifiedNote[]>();
+
+  for (const note of notes) {
+    for (const tag of note.tags) {
+      if (!tagMap.has(tag)) tagMap.set(tag, []);
+      tagMap.get(tag)!.push(note);
+    }
+  }
+
+  return Array.from(tagMap.entries()).map(([tag, list]) => ({
+    params: { tag },
+    props: { tag, notes: list },
+  }));
+}
+
+const { tag, notes } = Astro.props;
+---
+
+<BaseLayout title={`#${tag}`} description={`标签 ${tag} 下的笔记`}>
+  <a href="/tags/" class="article-back" data-pagefind-ignore>← 全部标签</a>
+
+  <header class="archive-header" data-pagefind-ignore>
+    <h1 class="archive-title">#{tag}</h1>
+    <p class="archive-subtitle">共 {notes.length} 篇笔记。</p>
+  </header>
+
+  <div class="article-cards" data-pagefind-ignore>
+    {
+      notes.map((note) => (
+        <a href={`/notes/${note.id}/`} class="article-card">
+          <h3 class="article-card-title">{note.title}</h3>
+          {note.description && (
+            <p class="article-card-desc">{note.description}</p>
+          )}
+          <div class="article-card-meta">
+            {note.date && <time datetime={note.date}>{note.date}</time>}
+            <span class="meta-sep">·</span>
+            <span>{note.readingLabel}</span>
+            <span class="meta-sep">·</span>
+            <span>{note.series || note.category}</span>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>

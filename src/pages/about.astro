@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, FEATURED_PROJECTS } from '../data/site';
+---
+
+<BaseLayout title="关于" description="关于 siyu" readingMode={true}>
+  <article class="article-shell" data-pagefind-ignore>
+    <header class="article-header">
+      <h1 class="article-title">关于</h1>
+      <p class="article-desc">{SITE.description}</p>
+    </header>
+
+    <div class="prose">
+      <p>
+        这里是 siyu 的个人站，收录技术笔记、系列专题与开源项目。按 <code>⌘K</code> 可以随时检索全站内容。
+      </p>
+
+      <h2>项目</h2>
+      <ul>
+        {
+          FEATURED_PROJECTS.map((p) => (
+            <li>
+              <a href={p.url} target="_blank" rel="noopener noreferrer">
+                <strong>{p.name}</strong>
+              </a>
+              ：{p.summary}
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2>联系</h2>
+      <ul>
+        <li>
+          GitHub：<a href={SITE.github} target="_blank" rel="noopener noreferrer">github.com/{SITE.githubHandle}</a>
+        </li>
+        <li>
+          Email：<a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        </li>
+        <li>
+          RSS：<a href="/feed.xml">/feed.xml</a>
+        </li>
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllSeries } from '../../utils/allNotes';
+
+const allSeries = await getAllSeries();
+---
+
+<BaseLayout title="专题" description="按主题组织的系列深度笔记">
+  <header class="archive-header" data-pagefind-ignore>
+    <h1 class="archive-title">专题</h1>
+    <p class="archive-subtitle">
+      按主题聚合的系列长文，可顺序通读；每篇也同时收录在 <a href="/notes/" style="text-decoration: underline; text-underline-offset: 3px;">全部笔记</a> 中。
+    </p>
+  </header>
+
+  <div class="series-grid" data-pagefind-ignore>
+    {
+      allSeries.map((s) => (
+        <a href={`/series/${s.slug}/`} class="series-card">
+          <h2 class="series-card-title">{s.name}</h2>
+          <p class="series-card-desc">{s.description}</p>
+          <div class="series-card-meta">
+            {s.notes.length} 篇 · 共约 {s.totalMinutes} 分钟
+            {s.sourceRepo ? ` · 同步自 ${s.sourceRepo}` : ''}
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getVisibleNotes } from '../../utils/allNotes';
+
+const notes = await getVisibleNotes();
+const categories = ['全部', 'Live Models', '架构与调研', 'Paper 精读', '工程与实践'];
+const countByCat = (cat: string) =>
+  cat === '全部' ? notes.length : notes.filter((n) => n.category === cat).length;
+---
+
+<BaseLayout title="笔记" description="全部技术笔记、专题拆解、论文精读与实践记录">
+  <header class="archive-header" data-pagefind-ignore>
+    <h1 class="archive-title">笔记</h1>
+    <p class="archive-subtitle">
+      共 {notes.length} 篇笔记，涵盖架构拆解、论文精读与工程实践；也可按 <a href="/series/" style="text-decoration: underline; text-underline-offset: 3px;">专题</a> 顺序阅读。
+    </p>
+  </header>
+
+  <div class="filter-toolbar" data-pagefind-ignore>
+    <div class="filter-tabs" role="tablist" aria-label="笔记分类">
+      {
+        categories.map((cat, idx) => (
+          <button
+            type="button"
+            class:list={['filter-tab', { 'is-active': idx === 0 }]}
+            data-cat={cat}
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+          >
+            {cat} · {countByCat(cat)}
+          </button>
+        ))
+      }
+    </div>
+    <input
+      type="search"
+      id="notes-filter-input"
+      class="filter-input"
+      placeholder="筛选标题或关键词…"
+      aria-label="筛选笔记"
+    />
+  </div>
+
+  <div class="notes-sheet" data-pagefind-ignore>
+    <ul class="notes-list" id="notes-list">
+      {
+        notes.map((note) => (
+          <li
+            class="note-row"
+            data-note-cat={note.category}
+            data-note-search={`${note.title} ${note.category} ${note.series || ''} ${note.description} ${note.tags.join(' ')}`.toLowerCase()}
+          >
+            <a href={`/notes/${note.id}/`} class="note-row-title">
+              {note.title}
+            </a>
+            <span class="note-row-right">
+              <span class="note-cat-label">{note.series || note.category}</span>
+              <span class="meta-sep">·</span>
+              <span>{note.date || '归档'}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <p id="notes-empty-msg" class="search-empty" style="display: none;">
+    没有匹配的笔记。
+  </p>
+
+  <script is:inline>
+    (() => {
+      const tabs = Array.from(document.querySelectorAll('.filter-tab'));
+      const input = document.getElementById('notes-filter-input');
+      const rows = Array.from(document.querySelectorAll('#notes-list [data-note-cat]'));
+      const emptyMsg = document.getElementById('notes-empty-msg');
+
+      let activeCat = '全部';
+
+      const applyFilter = () => {
+        const q = (input?.value || '').trim().toLowerCase();
+        let shown = 0;
+
+        rows.forEach((row) => {
+          const cat = row.getAttribute('data-note-cat') || '';
+          const text = row.getAttribute('data-note-search') || '';
+          const matchCat = activeCat === '全部' || cat === activeCat;
+          const matchQuery = !q || text.includes(q);
+          const visible = matchCat && matchQuery;
+          row.style.display = visible ? '' : 'none';
+          if (visible) shown += 1;
+        });
+
+        if (emptyMsg) {
+          emptyMsg.style.display = shown === 0 ? 'block' : 'none';
+        }
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeCat = tab.getAttribute('data-cat') || '全部';
+          tabs.forEach((t) => {
+            const on = t === tab;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          applyFilter();
+        });
+      });
+
+      input?.addEventListener('input', applyFilter);
+    })();
+  </script>
+</BaseLayout>
