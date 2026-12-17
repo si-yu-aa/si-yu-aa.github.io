@@ -30,8 +30,8 @@
   --display-weight: 680;
   --display-tracking: -0.028em;
 
-  --max-w: 980px;
-  --reading-max-w: 1220px;
+  --max-w: 1180px;
+  --reading-max-w: 1500px;
   --radius-sm: 6px;
   --radius-md: 12px;
 }
@@ -110,7 +110,7 @@ img {
   width: 100%;
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 0 32px;
 }
 
 body.is-reading .container {
@@ -734,7 +734,7 @@ html[data-theme='dark'] .icon-moon {
 }
 
 .article-layout:not(.has-toc) {
-  max-width: 880px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
@@ -821,8 +821,8 @@ html[data-theme='dark'] .icon-moon {
 @media (min-width: 1080px) {
   .article-layout.has-toc {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 256px;
-    gap: 48px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 56px;
     align-items: start;
   }
 
