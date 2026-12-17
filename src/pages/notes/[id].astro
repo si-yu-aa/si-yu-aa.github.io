@@ -51,6 +51,8 @@ if (note.kind === 'md' && note.mdEntry) {
   MdContent = rendered.Content;
   headings = rendered.headings;
 }
+
+const hasToc = headings.filter((h) => h.depth >= 2 && h.depth <= 3).length >= 2;
 ---
 
 <BaseLayout
@@ -59,7 +61,8 @@ if (note.kind === 'md' && note.mdEntry) {
   ogType="article"
   readingMode={true}
 >
-  <article class="article-shell" data-pagefind-body>
+  <div class:list={['article-layout', { 'has-toc': hasToc }]}>
+    <article class="article-shell" data-pagefind-body>
     <a
       href={note.seriesSlug ? `/series/${note.seriesSlug}/` : '/notes/'}
       class="article-back"
@@ -135,7 +138,7 @@ if (note.kind === 'md' && note.mdEntry) {
       }
     </header>
 
-    <Toc headings={headings} />
+    <Toc headings={headings} mode="mobile" />
 
     <div class="prose">
       {MdContent ? <MdContent /> : <Fragment set:html={note.htmlBody} />}
@@ -163,5 +166,8 @@ if (note.kind === 'md' && note.mdEntry) {
         )
       }
     </nav>
-  </article>
+    </article>
+
+    {hasToc && <Toc headings={headings} mode="desktop" />}
+  </div>
 </BaseLayout>

@@ -30,7 +30,8 @@
   --display-weight: 680;
   --display-tracking: -0.028em;
 
-  --max-w: 760px;
+  --max-w: 980px;
+  --reading-max-w: 1220px;
   --radius-sm: 6px;
   --radius-md: 12px;
 }
@@ -109,12 +110,16 @@ img {
   width: 100%;
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 28px;
+}
+
+body.is-reading .container {
+  max-width: var(--reading-max-w);
 }
 
 main.page-main {
   flex: 1;
-  padding: 28px 0 88px;
+  padding: 20px 0 72px;
 }
 
 /* ---------- Airy Minimal Header ---------- */
@@ -137,7 +142,7 @@ body.is-reading .site-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 68px;
+  height: 60px;
   gap: 16px;
 }
 
@@ -724,9 +729,19 @@ html[data-theme='dark'] .icon-moon {
 
 /* ---------- Reading Page Layout ---------- */
 
+.article-layout {
+  width: 100%;
+}
+
+.article-layout:not(.has-toc) {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
 .article-shell {
   position: relative;
-  padding-top: 8px;
+  min-width: 0;
+  padding-top: 4px;
 }
 
 .article-back {
@@ -735,7 +750,7 @@ html[data-theme='dark'] .icon-moon {
   gap: 5px;
   font-size: 0.84rem;
   color: var(--ink-muted);
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   transition: color 0.15s ease;
 }
 
@@ -744,8 +759,8 @@ html[data-theme='dark'] .icon-moon {
 }
 
 .article-header {
-  padding-bottom: 26px;
-  margin-bottom: 34px;
+  padding-bottom: 20px;
+  margin-bottom: 26px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -798,21 +813,27 @@ html[data-theme='dark'] .icon-moon {
   background: var(--border);
 }
 
-/* Desktop Floating Right TOC */
+/* Desktop Sticky Right TOC */
 .toc-desktop {
   display: none;
 }
 
-@media (min-width: 1240px) {
+@media (min-width: 1080px) {
+  .article-layout.has-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 256px;
+    gap: 48px;
+    align-items: start;
+  }
+
   .toc-desktop {
     display: block;
-    position: fixed;
-    top: 112px;
-    left: calc(50% + var(--max-w) / 2 + 34px);
-    width: 215px;
-    max-height: calc(100vh - 156px);
+    position: sticky;
+    top: 88px;
+    width: 100%;
+    max-height: calc(100vh - 120px);
     overflow-y: auto;
-    padding-left: 16px;
+    padding-left: 18px;
     border-left: 1px solid var(--border);
   }
 }
@@ -879,7 +900,7 @@ html[data-theme='dark'] .icon-moon {
   border-top: 1px solid var(--border);
 }
 
-@media (min-width: 1240px) {
+@media (min-width: 1080px) {
   .toc-mobile {
     display: none;
   }
@@ -888,8 +909,8 @@ html[data-theme='dark'] .icon-moon {
 /* ---------- Prose Typography ---------- */
 
 .prose {
-  font-size: 1.03rem;
-  line-height: 1.88;
+  font-size: 1.02rem;
+  line-height: 1.82;
   color: var(--ink-body);
   word-break: break-word;
 }
@@ -922,23 +943,23 @@ html[data-theme='dark'] .icon-moon {
 
 .prose h2 {
   font-size: 1.36rem;
-  margin: 2.2em 0 0.78em;
+  margin: 1.85em 0 0.7em;
   padding-bottom: 0.25em;
   border-bottom: 1px solid var(--border);
 }
 
 .prose h3 {
   font-size: 1.14rem;
-  margin: 1.8em 0 0.6em;
+  margin: 1.5em 0 0.55em;
 }
 
 .prose h4 {
   font-size: 1.02rem;
-  margin: 1.5em 0 0.5em;
+  margin: 1.35em 0 0.45em;
 }
 
 .prose p {
-  margin: 0 0 1.32em;
+  margin: 0 0 1.12em;
 }
 
 .prose a {
@@ -973,7 +994,7 @@ html[data-theme='dark'] .icon-moon {
 }
 
 .prose blockquote {
-  margin: 1.5em 0;
+  margin: 1.25em 0;
   padding: 0.2em 0 0.2em 1.2em;
   border-left: 3px solid var(--border-strong);
   color: var(--ink-secondary);
@@ -986,7 +1007,7 @@ html[data-theme='dark'] .icon-moon {
 .prose hr {
   border: 0;
   border-top: 1px solid var(--border);
-  margin: 2.4em 0;
+  margin: 1.9em 0;
 }
 
 .prose :not(pre) > code {
