@@ -51,10 +51,10 @@ tags: ["decision models", "llm", "attention mask", "prefix trie", "architecture"
 
 上面提到的四篇开源报告，全部基于 **Qwen3.5（0.8B–27B）或 Qwen3.8（27B）** 微调。它们采用的是**混合架构（Hybrid Architecture）**：每 4 层为一组，前 3 层是 **Gated DeltaNet（GDN）因果线性循环层**，只有第 4 层是标准 **Full Attention 层**。
 
-GDN 层用一个定长矩阵隐状态 $S_t$ 滚动压缩历史序列：
+GDN 层用一个定长矩阵隐状态 $h_t$ 滚动压缩历史序列：
 
 $$
-S_t = S_{t-1}\,\alpha_t\left(I - \beta_t k_t k_t^\top\right) + \beta_t v_t k_t^\top, \qquad o_t = S_t q_t
+h_t = h_{t-1}\,\alpha_t\left(I - \beta_t k_t k_t^\top\right) + \beta_t v_t k_t^\top, \qquad o_t = h_t q_t
 $$
 
 线性复杂度 $O(L)$ 和恒定状态内存，让模型处理 16K–32K 的长工单、日志或视频帧非常便宜。不过，GDN 的循环状态也会在后面引入一个需要单独处理的隔离问题。
@@ -80,45 +80,51 @@ $$
 
 标准大语言模型在 Full Attention 层使用严格的下三角 **Causal Mask**，这是为从左到右逐字生成服务的。决策模型不生成文本，继续沿用 Causal Mask 会带来三个明显限制：长状态前半段看不到后半段（例如视频第 1 帧看不到第 4 帧的动作结果）；模型读到问题指令 `q1` 时还没看见后面的候选选项，不知道该聚焦状态的哪一维；排在后面的问题 `q2` 会顺带看到前面 `q1` 的文本。
 
-下图把四篇报告里出现的四种 Full-Attention Mask 放在同一个 11-Token 玩具序列上做对照（图 a–c 的序列是 `S1..S4` 状态前缀 + `g` 共享分隔符 + 3 组问答 `q1,r1 / q2,r2 / q3,r3`）。看图前先统一两个约定：
+下图把四篇报告里出现的四种 Full-Attention Mask 放在统一的 9-Token 玩具序列上做对照（图 a–c 为 `S1..S3` 状态前缀 + 3 组问答 `Q1,R1 / Q2,R2 / Q3,R3`；图 d 为 `S1..S3` + `Q1` 分叉出的两个选项 `A1,A2` 和 `B1,B2` + `Q2`）：
 
-- **横纵坐标**：纵轴是 **Query**（当前正在计算的 Token），横轴是 **Key**（能被读取的 Token）。
-- **颜色含义**：**所有彩色格子在数学上都是 `1`（允许关注），所有浅灰格子都是 `0`（屏蔽，`Mask = -∞`）**。颜色不是注意力权重大小，只用来区分功能区块——深蓝代表「状态前缀内部互看」，浅蓝代表「后缀回头看共享状态前缀」，绿/橙/紫/红代表「同一问题块或选项分支内部互看」。
+- **横纵坐标**：纵轴是 **Query**（当前计算的 Token），横轴是 **Key**（被读取的 Token）。
+- **颜色**：**蓝色 = `1`（允许关注）**，**浅灰 = `0`（屏蔽，`Mask = -∞`）**；虚线分隔线划分状态前缀 `S` 与后缀。
 
 ![决策模型的四种 Attention Mask 对比图](/assets/notes/decision-models/fig2_attention_masks.png)
 
 ### 从 Causal 到 Block-Bidirectional，再到 Question-Blocks
 
-三种掩码的演进其实是一条清晰的“遇到问题 → 改 Mask → 发现新问题 → 再改 Mask”的路线：
+三种掩码的演进是一条清晰的“遇到问题 → 改 Mask → 发现新问题 → 再改 Mask”的路线：
 
 1. **第一阶段：Causal Mask（传统下三角，图 a）**
    - **规则**：$M_{ij} = \mathbf{1}[j \le i]$，每个位置只能看自己和左边。
-   - **看图上的三个短板**：① 左上深蓝只有下三角，`S1` 看不到 `S2..S4`（视频首帧看不到后续动作，长文本开头看不到后文）；② 读到 `q1` 时还没看见后面的候选选项，模型不知道该聚焦状态的哪一维；③ 排在后面的 `q2, r2` 能看见左边 `q1, r1` 的全部文本，导致后一题的打分会受前一题措辞干扰。
+   - **看图上的三个短板**：① 左上角 `S1..S3` 只有下三角，`S1` 看不到 `S3`（视频首帧看不到后续动作，长文本开头看不到后文）；② 读到 `Q1` 时还没看见后面的候选选项，模型不知道该聚焦状态的哪一维；③ 排在后面的 `Q2, R2` 能看见左边 `Q1, R1` 的全部文本，导致后一题的打分会受前一题措辞干扰。
 
 2. **第二阶段：Block-Bidirectional（两块双向掩码，Base Labs `Mammoth-1 / Elephant-1`，图 b）**
-   - **规则**：保留 3/4 的 GDN 层为因果，**只改 1/4 的 Full Attention 层**。给 Prefix（`S1..S4`）标块号 $b=0$，给 Suffix（`g, q1..r3`）标块号 $b=1$，允许关注当且仅当 $b(j) \le b(i)$。
-   - **为什么是“两块双向”，而不是像 BERT 那样整张矩阵全涂满？**
-     - 左上深蓝填满：`S1..S4` 内部全双向可见，解决了视频首帧看不到尾帧、长文档上下文割裂的问题；
-     - **右上角整块纯灰（虚线框“Prefix 绝不看 Suffix”）**：这是最关键的一刀。如果做成 BERT 式全双向，状态 Token 的表示就会依赖后面的问题文本——每换一道题，整段 16K 状态都得重算，Prefix Cache 彻底作废。把右上角锁死为 0，保证了状态表示与后续问题无关、KV Cache 零漂移可复用；
-     - 右下整块橙色填满：问题与全部候选选项互相双向可见，让模型读题干时直接带着候选集合去审视状态。Base Labs 固定数据消融证实，单把 Causal 换成 Block-Bidirectional，Jev Decision Index 就从 **44.8 涨到了 48.6**；`Valen-1.5` 在 0.8B 消融中也在 DecisionBench 涨了 **+4.10**、16 帧视频涨了 **+1.32**，训练只慢 2.3%。
-   - **新隐患**：Base Labs 原版是一道题一个独立 Suffix，橙色块里只有 1 题，没有问题。但 `Valen-1.5` 为了一次前向算完多题，把 $Q_1 \dots Q_n$ 全打包进了同一个 Suffix 橙色块——训练时每条状态最多打包 5–8 题还好，评测集 ACOS 却往一条状态里塞了 **~58 道题**！每道题的 readout 突然同时看见另外 57 道题的文本，注意力被稀释串扰，0.8B 模型在 ACOS 上精度直接暴跌 **19.21 个百分点**。
+   - **规则**：保留 3/4 的 GDN 层为因果，**只改 1/4 的 Full Attention 层**。给前缀 `S1..S3` 标块号 $b=0$，给后缀 `Q1..R3` 标块号 $b=1$，允许关注当且仅当 $b(j) \le b(i)$。
+   - **为什么是“两块双向”，而不是像 BERT 那样整张矩阵全涂蓝？**
+     - 左上 `S1..S3` 填满：状态内部全双向可见，解决了视频首帧看不到尾帧、长文档上下文割裂的问题；
+     - **右上角整块纯灰（红框“State 绝不看后缀”）**：这是最关键的一刀。如果做成 BERT 式全双向，状态 Token 的表示就会依赖后面的问题文本——每换一道题，整段 16K 状态都得重算，Prefix Cache 彻底作废。把右上角锁死为 0，保证了状态表示与后续问题无关、KV Cache 零漂移可复用；
+     - 右下整块填满：问题与全部候选选项互相双向可见，让模型读题干时直接带着候选集合去审视状态。Base Labs 固定数据消融证实，单把 Causal 换成 Block-Bidirectional，Jev Decision Index 就从 **44.8 涨到了 48.6**；`Valen-1.5` 在 0.8B 消融中也在 DecisionBench 涨了 **+4.10**、16 帧视频涨了 **+1.32**，训练只慢 2.3%。
+   - **新隐患**：Base Labs 原版是一道题一个独立 Suffix，右下块里只有 1 题，没有问题。但 `Valen-1.5` 为了一次前向算完多题，把 `Q1..Qn` 全打包进了同一个 Suffix 块——训练时每条状态最多打包 5–8 题还好，评测集 ACOS 却往一条状态里塞了 **~58 道题**！每道题的 Readout 突然同时看见另外 57 道题的文本，注意力被稀释串扰，0.8B 模型在 ACOS 上精度直接暴跌 **19.21 个百分点**。
 
 3. **第三阶段：Question-Blocks / `bbox_blocks`（块隔离掩码，`Valen-1.5`，图 c）**
-   - **规则**：把 Suffix 进一步按题号拆成独立块——Prefix 记为 $\sigma = -1$，共享分隔符 `g` 记为 $0$，第 $i$ 题的 `qi` 与 `ri` 同属块 $i$（padding 记为 $-2$ 永久屏蔽）：
+   - **规则**：把后缀进一步按题号拆成独立块——前缀 `S` 记为 $\sigma = -1$，第 $i$ 题的 `Qi` 与 `Ri` 同属块 $i$（共享分隔符记为 $0$，padding 记为 $-2$ 永久屏蔽）：
 
 $$
 M_{ij} = \begin{cases}
-\mathbf{1}[\sigma_j = -1] & \sigma_i = -1 \text{（Prefix 只看 Prefix）} \\
-1 & \sigma_i \ge 0,\ \sigma_j = -1 \text{（后缀均可看共享 Prefix）} \\
-\mathbf{1}[b_j \in \{0, b_i\}] & \sigma_i \ge 0,\ \sigma_j \ge 0 \text{（后缀只看分隔符和自己块）}
+\mathbf{1}[\sigma_j = -1] & \sigma_i = -1 \text{（State 只看 State）} \\
+1 & \sigma_i \ge 0,\ \sigma_j = -1 \text{（所有问题均可看共享 State）} \\
+\mathbf{1}[b_j \in \{0, b_i\}] & \sigma_i \ge 0,\ \sigma_j \ge 0 \text{（问题只看分隔符和自己块）}
 \end{cases}
 $$
 
-   - **看图上的变化**：左上深蓝（Prefix 双向）和左下浅蓝（所有题共享 Prefix）完整保留；右下角不再是一整块橙色，而是沿对角线裂成一个个独立的彩色方块（绿 `q1,r1`、橙 `q2,r2`、紫 `q3,r3`），方块之外的红色虚线区全灰——**不同问题在 Full-Attention 层彻底互相看不见**。
+   - **看图上的变化**：左上（State 双向）和左下（所有题共享 State）完整保留；右下角不再是一整块蓝色，而是沿对角线裂成一个个独立的 2×2 小方块（`Q1,R1`、`Q2,R2`、`Q3,R3`），方块之外全是灰色屏蔽——**不同问题在 Full-Attention 层彻底互相看不见**。
    - **实际落地的 `bbox_blocks` 变体**：`Valen-1.5` 开源权重采用的是折中版 `bbox_blocks`——非定位题（数量 $\le 8$ 时）共享块 1，第 2 个及之后的 `bbox` 视觉定位题各自独立成块，防止多个定位目标互抢空间注意力；线上若超过 8 题，则建议拆成多个小块复用 Prefix Cache。
 
-> **补充一个常见的工程现象：为什么合批（Batching / Padding）或共享前缀有时会导致微小的数值偏差？**
-> 即使 Attention Mask 和 Position IDs 写得完全正确（比如把 padding 严格屏蔽为 `Mask = -∞`），在 GPU 的 `bf16` 下，单条推理与合批推理、或者把同一段前缀打包在不同偏移位置时，输出概率有时仍会出现 $10^{-3}$ 量级的微小抖动。根因在于浮点数加法不满足结合律 $(a+b)+c \neq a+(b+c)$：一是不同 batch size / padding 长度会触发 cuBLAS / FlashAttention 切换不同的分块归约顺序（即 batch-invariance 问题）；二是 FlexAttention（128-token 块）和 GDN（64-token chunk）按固定块边界累加，前缀或分支在 packed sequence 里的起始偏移一变，跨块切分点就变了。平时看不出影响，但在两个选项概率接近 50/50 时就可能造成答案翻盘——这也是下面 `Rev` 专门做 Canonical Packing 和块边界对齐的原因。
+> **补充：为什么合批（Batching / Padding）或共享前缀打包，有时会造成微小的数值偏差？**
+> 哪怕 Attention Mask 和 Position IDs 写得完全正确，在 GPU 的 `bf16` 下，单条推理与合批推理、或者把同一段内容打包在不同位置时，输出概率有时仍会出现 $10^{-3}$ 量级的抖动。根因在于**浮点数加法不满足结合律**：$(a+b)+c \neq a+(b+c)$。
+>
+> 用一个直白例子就能看懂：假设你要算 `S1 + S2 + B1 + B2`，但 GPU 硬件内核规定**每 2 个数切一页（Block Size = 2）**，每页算完先四舍五入一次再合并：
+> - 当 `B` 紧跟在 `S` 后面时，数组是 `[S1, S2 | B1, B2]`，结果是 `round(S1+S2) + round(B1+B2)`；
+> - 当 `B` 前面多插了 3 个被 Mask 屏蔽掉的 `A`（或 padding）时，数组变成 `[S1, S2 | A1, A2 | A3, B1 | B2, ...]`。尽管 `A` 被屏蔽成 0，但它占了物理下标，把 `B1` 和 `B2` 活生生**切到了两个不同的页里**！结果变成了 `round(round(S1+S2) + B1) + B2`。
+>
+> 真实 GPU 上也是完全一样的道理：cuBLAS / FlashAttention 会随 batch size 换归约顺序（batch-invariance 问题），`FlexAttention` 按 **128-token** 切页，`GDN` 按 **64-token** 切 chunk。只要物理偏移跨过了切分边界，`bf16` 尾数就会漂一点点——平时看不出，但在两个选项概率接近 50/50 时就会导致答案翻盘。这也是下面 `Rev` 要做 Canonical Packing（固定排布顺序）并在 64-token 边界重放前导 Token 的原因。
 
 ### Prefix Trie：根治位置偏置，以及混合架构的「隐状态泄漏」
 
@@ -133,9 +139,9 @@ UPenn 的 `Rev` 论文在 `typed-decisions` 测试集的 600 道单选题上，�
 但在 **Qwen3.5 混合架构**上，把 Prefix Trie 按深度优先（DFS）展平进 GPU 后，光靠图二 (d) 的 Tree Attention Mask 会失效：
 
 - 1/4 的 Full Attention 层会遵守 Tree Mask 拦住 `Opt A → Opt B`；
-- **3/4 的 GDN 循环层压根不读 Attention Mask**。宽度为 4 的因果卷积和矩阵循环状态 $S_t$ 会顺着展平序列一路滚过去，把 `Opt A` 末尾的卷积窗口和循环状态 $S_A$ 直接带进后面的 `Opt B / C`（图三左下角）。`Rev` 关闭 GDN 隔离实测发现，400 道单选题里 4B 模型瞬间翻盘 **189 题**、27B 翻盘 **126 题**，且强烈偏向排在最前面、唯一没被污染的选项 A。
+- **3/4 的 GDN 循环层压根不读 Attention Mask**。宽度为 4 的因果卷积和矩阵循环状态 $h_t$ 会顺着展平序列一路滚过去，把 `Opt A` 末尾的卷积窗口和循环状态 $h_A$ 直接带进后面的 `Opt B / C`（图三左下角）。`Rev` 关闭 GDN 隔离实测发现，400 道单选题里 4B 模型瞬间翻盘 **189 题**、27B 翻盘 **126 题**，且强烈偏向排在最前面、唯一没被污染的选项 A。
 
-`Rev` 的解法是 **Trie Attention + Path-GDN**（图三右下角）：Attention 和 FFN 仍在压缩 Trie 上算一次，吃满前缀共享；到 GDN 层时，把每条「根→叶」路径 gather 出来按长度分桶补零，各自从零状态 $S_0$ 并行跑完 GDN 再 scatter 回 Trie。虽然 GDN 层重复算了前缀，但相比「按树深逐层分叉状态」，CUDA kernel 启动次数少了 **17.9 倍**、异步内存拷贝少了 **205 倍**，训练吞吐反而高出 **10.4 倍**。最后再补上 **Canonical Packing**（建 Trie 前按选项 key 排序，固定 FlexAttention 128-token 分块累加顺序）并把 B200 上偶发非确定性的 FLA Triton 输出核换成 **FP32 cuBLAS**，4B 和 27B 在 600 题全部 $K!$ 排列（共 20,000 次请求）上达到了 **0 翻盘、概率逐比特一致**。
+`Rev` 的解法是 **Trie Attention + Path-GDN**（图三右下角）：Attention 和 FFN 仍在压缩 Trie 上算一次，吃满前缀共享；到 GDN 层时，把每条「根→叶」路径 gather 出来按长度分桶补零，各自从零状态 $h_0$ 并行跑完 GDN 再 scatter 回 Trie。虽然 GDN 层重复算了前缀，但相比「按树深逐层分叉状态」，CUDA kernel 启动次数少了 **17.9 倍**、异步内存拷贝少了 **205 倍**，训练吞吐反而高出 **10.4 倍**。最后再补上 **Canonical Packing**（建 Trie 前按选项 key 排序，固定 FlexAttention 128-token 分块累加顺序）并把 B200 上偶发非确定性的 FLA Triton 输出核换成 **FP32 cuBLAS**，4B 和 27B 在 600 题全部 $K!$ 排列（共 20,000 次请求）上达到了 **0 翻盘、概率逐比特一致**。
 
 > 顺带一提，`Rev` 论文测出谷歌的 `gemini-decision-1` 在循环移位下也 0 翻盘，是因为它的 API 服务端在送进模型前直接按 option key 排了序；固定 key 名只调换选项内容时，底层模型本身仍有顺序效应。
 
