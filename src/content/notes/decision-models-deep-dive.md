@@ -80,14 +80,45 @@ $$
 
 标准大语言模型在 Full Attention 层使用严格的下三角 **Causal Mask**，这是为从左到右逐字生成服务的。决策模型不生成文本，继续沿用 Causal Mask 会带来三个明显限制：长状态前半段看不到后半段（例如视频第 1 帧看不到第 4 帧的动作结果）；模型读到问题指令 `q1` 时还没看见后面的候选选项，不知道该聚焦状态的哪一维；排在后面的问题 `q2` 会顺带看到前面 `q1` 的文本。
 
-下图把四篇报告里出现的四种 Full-Attention Mask 放在同一个 11-Token 序列上做对比（横轴为 Key，纵轴为 Query，深色允许关注，浅灰屏蔽）：
+下图把四篇报告里出现的四种 Full-Attention Mask 放在同一个 11-Token 玩具序列上做对照（图 a–c 的序列是 `S1..S4` 状态前缀 + `g` 共享分隔符 + 3 组问答 `q1,r1 / q2,r2 / q3,r3`）。看图前先统一两个约定：
+
+- **横纵坐标**：纵轴是 **Query**（当前正在计算的 Token），横轴是 **Key**（能被读取的 Token）。
+- **颜色含义**：**所有彩色格子在数学上都是 `1`（允许关注），所有浅灰格子都是 `0`（屏蔽，`Mask = -∞`）**。颜色不是注意力权重大小，只用来区分功能区块——深蓝代表「状态前缀内部互看」，浅蓝代表「后缀回头看共享状态前缀」，绿/橙/紫/红代表「同一问题块或选项分支内部互看」。
 
 ![决策模型的四种 Attention Mask 对比图](/assets/notes/decision-models/fig2_attention_masks.png)
 
 ### 从 Causal 到 Block-Bidirectional，再到 Question-Blocks
 
-1. **Block-Bidirectional（Base Labs `Mammoth-1 / Elephant-1`，图 b）**：保留 3/4 的 GDN 层为因果，**仅把 1/4 的 Full Attention 层改成两块双向掩码**。Prefix 块（状态）内部全双向可见，但右上角完全屏蔽——**Prefix 绝不看 Suffix**，保证了只要状态不变，Prefix Cache 零漂移、可跨题复用；Suffix 块（问题+选项）内部也全双向可见，让问题一进来就能看见所有候选。Base Labs 固定数据做消融，单把 Causal 换成 Block-Bidirectional，Jev Decision Index 就从 **44.8 涨到 48.6**；`Valen-1.5` 在 0.8B 消融中也在 DecisionBench 涨了 **+4.10**、16 帧视频涨了 **+1.32**，训练只慢 2.3%。
-2. **Question-Blocks / `bbox_blocks`（`Valen-1.5`，图 c）**：`Valen-1.5` 把多道题打包进同一个 Suffix 块时，发现了一个重要边界——训练时每条状态最多打包 5–8 道题，评测集 ACOS 却把 **~58 道题**塞进同一条状态，结果 0.8B 模型因为题间互相干扰，精度直接跌了 **19.21 个百分点**。于是 `Valen-1.5` 引入了块隔离掩码：每个问题块都能看共享前缀与分隔符，但不同问题块之间互不可见（开源权重使用 `bbox_blocks` 策略，让后续定位题各自独立成块，并建议线上单块不超过 8 题，超出的分块复用前缀缓存）。
+三种掩码的演进其实是一条清晰的“遇到问题 → 改 Mask → 发现新问题 → 再改 Mask”的路线：
+
+1. **第一阶段：Causal Mask（传统下三角，图 a）**
+   - **规则**：$M_{ij} = \mathbf{1}[j \le i]$，每个位置只能看自己和左边。
+   - **看图上的三个短板**：① 左上深蓝只有下三角，`S1` 看不到 `S2..S4`（视频首帧看不到后续动作，长文本开头看不到后文）；② 读到 `q1` 时还没看见后面的候选选项，模型不知道该聚焦状态的哪一维；③ 排在后面的 `q2, r2` 能看见左边 `q1, r1` 的全部文本，导致后一题的打分会受前一题措辞干扰。
+
+2. **第二阶段：Block-Bidirectional（两块双向掩码，Base Labs `Mammoth-1 / Elephant-1`，图 b）**
+   - **规则**：保留 3/4 的 GDN 层为因果，**只改 1/4 的 Full Attention 层**。给 Prefix（`S1..S4`）标块号 $b=0$，给 Suffix（`g, q1..r3`）标块号 $b=1$，允许关注当且仅当 $b(j) \le b(i)$。
+   - **为什么是“两块双向”，而不是像 BERT 那样整张矩阵全涂满？**
+     - 左上深蓝填满：`S1..S4` 内部全双向可见，解决了视频首帧看不到尾帧、长文档上下文割裂的问题；
+     - **右上角整块纯灰（虚线框“Prefix 绝不看 Suffix”）**：这是最关键的一刀。如果做成 BERT 式全双向，状态 Token 的表示就会依赖后面的问题文本——每换一道题，整段 16K 状态都得重算，Prefix Cache 彻底作废。把右上角锁死为 0，保证了状态表示与后续问题无关、KV Cache 零漂移可复用；
+     - 右下整块橙色填满：问题与全部候选选项互相双向可见，让模型读题干时直接带着候选集合去审视状态。Base Labs 固定数据消融证实，单把 Causal 换成 Block-Bidirectional，Jev Decision Index 就从 **44.8 涨到了 48.6**；`Valen-1.5` 在 0.8B 消融中也在 DecisionBench 涨了 **+4.10**、16 帧视频涨了 **+1.32**，训练只慢 2.3%。
+   - **新隐患**：Base Labs 原版是一道题一个独立 Suffix，橙色块里只有 1 题，没有问题。但 `Valen-1.5` 为了一次前向算完多题，把 $Q_1 \dots Q_n$ 全打包进了同一个 Suffix 橙色块——训练时每条状态最多打包 5–8 题还好，评测集 ACOS 却往一条状态里塞了 **~58 道题**！每道题的 readout 突然同时看见另外 57 道题的文本，注意力被稀释串扰，0.8B 模型在 ACOS 上精度直接暴跌 **19.21 个百分点**。
+
+3. **第三阶段：Question-Blocks / `bbox_blocks`（块隔离掩码，`Valen-1.5`，图 c）**
+   - **规则**：把 Suffix 进一步按题号拆成独立块——Prefix 记为 $\sigma = -1$，共享分隔符 `g` 记为 $0$，第 $i$ 题的 `qi` 与 `ri` 同属块 $i$（padding 记为 $-2$ 永久屏蔽）：
+
+$$
+M_{ij} = \begin{cases}
+\mathbf{1}[\sigma_j = -1] & \sigma_i = -1 \text{（Prefix 只看 Prefix）} \\
+1 & \sigma_i \ge 0,\ \sigma_j = -1 \text{（后缀均可看共享 Prefix）} \\
+\mathbf{1}[b_j \in \{0, b_i\}] & \sigma_i \ge 0,\ \sigma_j \ge 0 \text{（后缀只看分隔符和自己块）}
+\end{cases}
+$$
+
+   - **看图上的变化**：左上深蓝（Prefix 双向）和左下浅蓝（所有题共享 Prefix）完整保留；右下角不再是一整块橙色，而是沿对角线裂成一个个独立的彩色方块（绿 `q1,r1`、橙 `q2,r2`、紫 `q3,r3`），方块之外的红色虚线区全灰——**不同问题在 Full-Attention 层彻底互相看不见**。
+   - **实际落地的 `bbox_blocks` 变体**：`Valen-1.5` 开源权重采用的是折中版 `bbox_blocks`——非定位题（数量 $\le 8$ 时）共享块 1，第 2 个及之后的 `bbox` 视觉定位题各自独立成块，防止多个定位目标互抢空间注意力；线上若超过 8 题，则建议拆成多个小块复用 Prefix Cache。
+
+> **补充一个常见的工程现象：为什么合批（Batching / Padding）或共享前缀有时会导致微小的数值偏差？**
+> 即使 Attention Mask 和 Position IDs 写得完全正确（比如把 padding 严格屏蔽为 `Mask = -∞`），在 GPU 的 `bf16` 下，单条推理与合批推理、或者把同一段前缀打包在不同偏移位置时，输出概率有时仍会出现 $10^{-3}$ 量级的微小抖动。根因在于浮点数加法不满足结合律 $(a+b)+c \neq a+(b+c)$：一是不同 batch size / padding 长度会触发 cuBLAS / FlashAttention 切换不同的分块归约顺序（即 batch-invariance 问题）；二是 FlexAttention（128-token 块）和 GDN（64-token chunk）按固定块边界累加，前缀或分支在 packed sequence 里的起始偏移一变，跨块切分点就变了。平时看不出影响，但在两个选项概率接近 50/50 时就可能造成答案翻盘——这也是下面 `Rev` 专门做 Canonical Packing 和块边界对齐的原因。
 
 ### Prefix Trie：根治位置偏置，以及混合架构的「隐状态泄漏」
 
