@@ -55,7 +55,7 @@ export const FEATURED_PROJECTS: Project[] = [
     repo: 'si-yu-aa/full-duplex-models',
     url: 'https://github.com/si-yu-aa/full-duplex-models',
     summary:
-      '全双工与实时多模态大模型专题（2024–2026）：全景综述 + 六大技术流派源码与论文级拆解，配备 21 组双主题高精度架构图。',
+      '全双工与实时多模态大模型专题（2024–2026）：全景综述 + 六大技术流派论文与源码拆解，配套 21 组双主题架构图。',
     tags: ['Full-Duplex', 'Live Models', 'Deep Dive'],
     year: '2026',
     relatedLinks: [
