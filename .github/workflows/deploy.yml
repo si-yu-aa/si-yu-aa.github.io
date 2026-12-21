@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
   schedule:
-    # Daily sync at 04:00 UTC (12:00 CST) to pick up latest docs from nano-live
+    # Daily sync at 04:00 UTC (12:00 CST) to pick up latest docs from full-duplex-models
     - cron: "0 4 * * *"
   workflow_dispatch:
 

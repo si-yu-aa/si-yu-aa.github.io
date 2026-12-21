@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REPO_OWNER = 'si-yu-aa';
-const REPO_NAME = 'nano-live';
+const REPO_NAME = 'full-duplex-models';
 const BRANCH = 'main';
 const RAW_BASE = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}`;
 const BLOB_BASE = `https://github.com/${REPO_OWNER}/${REPO_NAME}/blob/${BRANCH}`;
@@ -13,88 +13,65 @@ const OUT_DIR = path.resolve(process.cwd(), 'src/content/synced');
 // If the upstream Markdown file itself defines YAML frontmatter `pubDate`, that value takes precedence.
 const DOCS = [
   {
-    path: 'docs/deep_dives/01_moshi_and_personaplex.md',
-    slug: 'nano-live-moshi-personaplex',
-    series: 'Live Models 深度拆解',
+    path: 'docs/00_landscape_2026.md',
+    slug: 'full-duplex-00-landscape-2026',
+    series: '全双工模型专题',
+    seriesOrder: 0,
+    pubDate: '2026-12-03',
+    tags: ['live-models', 'full-duplex', 'landscape', 'gpt-live', 'gemini-live'],
+  },
+  {
+    path: 'docs/01_moshi_and_personaplex.md',
+    slug: 'full-duplex-01-moshi-personaplex',
+    series: '全双工模型专题',
     seriesOrder: 1,
     pubDate: '2026-12-03',
     tags: ['live-models', 'full-duplex', 'moshi', 'personaplex'],
   },
   {
-    path: 'docs/deep_dives/02_minicpm_o_and_lws.md',
-    slug: 'nano-live-minicpm-o-lws',
-    series: 'Live Models 深度拆解',
+    path: 'docs/02_minicpm_o_and_lws.md',
+    slug: 'full-duplex-02-minicpm-o-lws',
+    series: '全双工模型专题',
     seriesOrder: 2,
     pubDate: '2026-12-03',
     tags: ['live-models', 'minicpm-o', 'full-duplex'],
   },
   {
-    path: 'docs/deep_dives/03_thinking_machines.md',
-    slug: 'nano-live-thinking-machines',
-    series: 'Live Models 深度拆解',
+    path: 'docs/03_thinking_machines.md',
+    slug: 'full-duplex-03-thinking-machines',
+    series: '全双工模型专题',
     seriesOrder: 3,
     pubDate: '2026-12-03',
-    tags: ['live-models', 'thinking-machines', 'micro-turns'],
+    tags: ['live-models', 'thinking-machines', 'micro-turns', 'gpt-live'],
   },
   {
-    path: 'docs/deep_dives/04_nvidia_duplex_tools.md',
-    slug: 'nano-live-nvidia-duplex-tools',
-    series: 'Live Models 深度拆解',
+    path: 'docs/04_nvidia_duplex_tools.md',
+    slug: 'full-duplex-04-nvidia-duplex-tools',
+    series: '全双工模型专题',
     seriesOrder: 4,
     pubDate: '2026-12-03',
     tags: ['live-models', 'tool-calling', 'full-duplex'],
   },
   {
-    path: 'docs/deep_dives/05_qwen_omni_and_duplexomni.md',
-    slug: 'nano-live-qwen-omni-duplexomni',
-    series: 'Live Models 深度拆解',
+    path: 'docs/05_qwen_omni_and_duplexomni.md',
+    slug: 'full-duplex-05-qwen-omni-duplexomni',
+    series: '全双工模型专题',
     seriesOrder: 5,
     pubDate: '2026-12-03',
     tags: ['live-models', 'qwen-omni', 'duplexomni'],
   },
   {
-    path: 'docs/deep_dives/06_async_thinking_and_rag.md',
-    slug: 'nano-live-async-thinking-rag',
-    series: 'Live Models 深度拆解',
+    path: 'docs/06_async_thinking_and_rag.md',
+    slug: 'full-duplex-06-async-thinking-rag',
+    series: '全双工模型专题',
     seriesOrder: 6,
     pubDate: '2026-12-03',
     tags: ['live-models', 'async-thinking', 'rag'],
   },
-  {
-    path: 'docs/01_audio_and_codec.md',
-    slug: 'nano-live-01-audio-codec',
-    series: '从零实现 Live Model',
-    seriesOrder: 1,
-    pubDate: '2026-12-03',
-    tags: ['nano-live', 'audio-codec', 'rvq'],
-  },
-  {
-    path: 'docs/02_model_and_timing.md',
-    slug: 'nano-live-02-model-timing',
-    series: '从零实现 Live Model',
-    seriesOrder: 2,
-    pubDate: '2026-12-03',
-    tags: ['nano-live', 'delay-pattern', 'architecture'],
-  },
-  {
-    path: 'docs/03_async_live_and_training.md',
-    slug: 'nano-live-03-async-training',
-    series: '从零实现 Live Model',
-    seriesOrder: 3,
-    pubDate: '2026-12-03',
-    tags: ['nano-live', 'async-thinking', 'training'],
-  },
-  {
-    path: 'docs/04_stage2_real_speech.md',
-    slug: 'nano-live-04-stage2-speech',
-    series: '从零实现 Live Model',
-    seriesOrder: 4,
-    pubDate: '2026-12-03',
-    tags: ['nano-live', 'speech', 'training'],
-  },
 ];
 
 const pathToSlug = new Map(DOCS.map((d) => [d.path, d.slug]));
+const validFiles = new Set(DOCS.map((d) => `${d.slug}.md`));
 
 function resolveRepoRelativePath(fromDocPath, relTarget) {
   const cleanTarget = relTarget.split('#')[0];
@@ -120,8 +97,8 @@ function rewriteLinks(body, docPath) {
     if (pathToSlug.has(resolved)) {
       return `${prefix}/notes/${pathToSlug.get(resolved)}/${hash}${suffix}`;
     }
-    if (resolved === 'docs/deep_dives/README.md') {
-      return `${prefix}/notes/${suffix}`;
+    if (resolved === 'README.md' || resolved === 'README_EN.md') {
+      return `${prefix}/series/full-duplex-models/${suffix}`;
     }
     if (resolved.startsWith('assets/')) {
       return `${prefix}${RAW_BASE}/${resolved}${suffix}`;
@@ -194,9 +171,10 @@ function extractFrontmatterAndBody(raw) {
         cleaned &&
         !/^30\s*秒/.test(cleaned) &&
         !cleaned.startsWith('对应源码') &&
-        !cleaned.startsWith('一句话')
+        !cleaned.startsWith('一句话') &&
+        !cleaned.startsWith('调研基准日')
       ) {
-        quoteLines.push(cleaned.replace(/^本课要解决的问题[：:]\s*/, ''));
+        quoteLines.push(cleaned.replace(/^(?:本课要解决的问题|核心触发事件)[：:]\s*/, ''));
       }
     } else if (quoteLines.length > 0) {
       break;
@@ -232,6 +210,14 @@ async function fetchLatestUpdateDate(docPath) {
 
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  // Prune stale synced markdown files from removed/renamed upstream docs
+  for (const entry of fs.readdirSync(OUT_DIR)) {
+    if (entry.endsWith('.md') && !validFiles.has(entry)) {
+      fs.unlinkSync(path.join(OUT_DIR, entry));
+    }
+  }
+
   let syncedCount = 0;
 
   for (const doc of DOCS) {
@@ -244,7 +230,7 @@ async function main() {
     } catch (err) {
       const existing = path.join(OUT_DIR, `${doc.slug}.md`);
       if (fs.existsSync(existing)) {
-        console.warn(`[sync-nano-live] Offline/error for ${doc.path}, keeping cached ${doc.slug}.md`);
+        console.warn(`[sync-full-duplex] Offline/error for ${doc.path}, keeping cached ${doc.slug}.md`);
         continue;
       }
       throw new Error(`Failed to fetch ${rawUrl}: ${err.message}`);
@@ -283,7 +269,7 @@ async function main() {
     syncedCount++;
   }
 
-  console.log(`[sync-nano-live] Synced ${syncedCount}/${DOCS.length} docs from ${REPO_OWNER}/${REPO_NAME}.`);
+  console.log(`[sync-full-duplex] Synced ${syncedCount}/${DOCS.length} docs from ${REPO_OWNER}/${REPO_NAME}.`);
 }
 
 main().catch((err) => {

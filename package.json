@@ -5,9 +5,9 @@
   "private": true,
   "packageManager": "pnpm@12.8.1",
   "scripts": {
-    "sync": "node scripts/sync-nano-live.mjs",
+    "sync": "node scripts/sync-full-duplex.mjs",
     "dev": "astro dev",
-    "build": "node scripts/sync-nano-live.mjs && astro build && npx pagefind --site dist",
+    "build": "node scripts/sync-full-duplex.mjs && astro build && npx pagefind --site dist",
     "preview": "astro preview"
   },
   "dependencies": {

@@ -34,20 +34,12 @@ export const SITE = {
 
 export const SERIES_META: SeriesMeta[] = [
   {
-    slug: 'live-models-deep-dives',
-    name: 'Live Models 深度拆解',
+    slug: 'full-duplex-models',
+    name: '全双工模型专题',
     description:
-      '对 2024–2026 年六大实时多模态交互模型流派做论文与源码级拆解：时钟切片、全双工话权、工具调用与异步思考。',
-    sourceRepo: 'si-yu-aa/nano-live',
-    sourceUrl: 'https://github.com/si-yu-aa/nano-live/tree/main/docs/deep_dives',
-  },
-  {
-    slug: 'build-live-model',
-    name: '从零实现 Live Model',
-    description:
-      '手把手用最小 PyTorch 代码搭出实时全双工模型：声音编解码、RVQ 延迟错位、异步思考与真实语音训练。',
-    sourceRepo: 'si-yu-aa/nano-live',
-    sourceUrl: 'https://github.com/si-yu-aa/nano-live/tree/main/docs',
+      '对 2024–2026 年全双工与实时多模态大模型全景及六大代表流派做论文与源码级深度拆解：时钟切片、话权控制、快慢双脑、工具调用与异步思考。',
+    sourceRepo: 'si-yu-aa/full-duplex-models',
+    sourceUrl: 'https://github.com/si-yu-aa/full-duplex-models',
   },
 ];
 
@@ -59,16 +51,15 @@ export function getSeriesSlug(seriesName: string): string {
 
 export const FEATURED_PROJECTS: Project[] = [
   {
-    name: 'nano-live',
-    repo: 'si-yu-aa/nano-live',
-    url: 'https://github.com/si-yu-aa/nano-live',
+    name: 'full-duplex-models',
+    repo: 'si-yu-aa/full-duplex-models',
+    url: 'https://github.com/si-yu-aa/full-duplex-models',
     summary:
-      '从零实现的极简 PyTorch Live 实时多模态模型，包含 RVQ delay pattern、异步后台思考、非阻塞工具调用与语音打断。',
-    tags: ['PyTorch', 'Live Model', 'RVQ'],
+      '全双工与实时多模态大模型专题（2024–2026）：全景综述 + 六大技术流派源码与论文级拆解，配备 21 组双主题高精度架构图。',
+    tags: ['Full-Duplex', 'Live Models', 'Deep Dive'],
     year: '2026',
     relatedLinks: [
-      { label: 'Live Models 深度拆解 (6)', href: '/series/live-models-deep-dives/' },
-      { label: '从零实现 Live Model (4)', href: '/series/build-live-model/' },
+      { label: '全双工模型专题 (7)', href: '/series/full-duplex-models/' },
     ],
   },
   {
